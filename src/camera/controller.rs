@@ -1070,7 +1070,7 @@ impl Controller {
 
 /// CAMERACTRL_DEBUG=1: frame rates, exposure and timings on stderr (numbers only, no pictures).
 pub fn debug() -> bool {
-    std::env::var_os("CAMERACTRL_DEBUG").is_some()
+    crate::test_env_os("CAMERACTRL_DEBUG").is_some()
 }
 
 fn spec_clone(s: &SaveSpec) -> SaveSpec {

@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 fn led() -> Option<PathBuf> {
     static LED: OnceLock<Option<PathBuf>> = OnceLock::new();
     LED.get_or_init(|| {
-        if let Ok(p) = std::env::var("CAMERACTRL_FLASH_LED") {
+        if let Ok(p) = crate::test_env("CAMERACTRL_FLASH_LED") {
             return Some(PathBuf::from(p)).filter(|p| p.join("brightness").exists());
         }
         let dir = std::fs::read_dir("/sys/class/leds").ok()?;
@@ -25,7 +25,7 @@ fn led() -> Option<PathBuf> {
 
 /// There is a flash LED CameraCtrl may switch (its brightness is writable).
 pub fn flash_available() -> bool {
-    if crate::camera::test_source() && std::env::var_os("CAMERACTRL_FLASH_LED").is_none() {
+    if crate::camera::test_source() && crate::test_env_os("CAMERACTRL_FLASH_LED").is_none() {
         // The test camera has a pretend flash: the buttons show, nothing lights up.
         return true;
     }
@@ -67,7 +67,7 @@ fn mount_matrix(d: &std::path::Path) -> [[f32; 3]; 3] {
 /// Gravity in the phone's screen axes (x right, y up, z out of the screen, as Android reports it):
 /// about +9.8 on y when the phone stands upright. None without an accelerometer.
 pub fn gravity() -> Option<[f32; 3]> {
-    if let Ok(v) = std::env::var("CAMERACTRL_TEST_GRAVITY") {
+    if let Ok(v) = crate::test_env("CAMERACTRL_TEST_GRAVITY") {
         let p: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
         return (p.len() == 3).then(|| [p[0], p[1], p[2]]);
     }

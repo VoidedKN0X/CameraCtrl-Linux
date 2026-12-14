@@ -31,7 +31,7 @@ pub fn init_test_dirs() -> Option<PathBuf> {
             if !crate::app::test_mode() {
                 return None;
             }
-            let (root, made) = match std::env::var("CAMERACTRL_TEST_DIR") {
+            let (root, made) = match crate::test_env("CAMERACTRL_TEST_DIR") {
                 Ok(d) if !d.is_empty() => (PathBuf::from(d), false),
                 _ => {
                     let base = std::env::var("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());

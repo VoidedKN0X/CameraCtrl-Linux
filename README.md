@@ -121,35 +121,9 @@ It installs into `~/.local` (no root). Open CameraCtrl from the app grid. Finger
 with an enrolled finger; the flash needs write access to the LED's brightness (the `feedbackd` group on
 postmarketOS); sound in videos comes from the default microphone (PipeWire/PulseAudio).
 
-## Build
+## Development
 
-On a PC, cross-compiled for the phone (nothing is built on the phone):
-
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries, and libcamera's headers
-scripts/build-phone.sh --release                 # cross-build for the phone (C++ bridge to libcamera included)
-scripts/make-release.sh                          # the release tarball
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-cargo test                                       # the unit tests (DNG, EXIF, night merge, bracketing, codes, …)
-python3 -I scripts/i18n.py table . <android-res> # the translation tables from the Android app's strings
-sh scripts/gresource.sh                          # the resource list after adding an icon
-python3 -I scripts/make-icon.py <android-res>/ data/icons/com.vknxworks.CameraCtrl.png night  # the app icon
-```
-
-`LIBCAMERA_REPO=<apk repository> scripts/make-sysroot.sh` takes libcamera's headers from another repository
-(for a phone image with its own libcamera build). A plain `cargo build` on a computer without libcamera
-builds with a stand-in that has no cameras, for quick checks.
-
-For checking on a device: `cameractrl --probe` lists the cameras and checks each delivers frames (nothing
-is shown or saved). `CAMERACTRL_TEST=1` runs with its own app id, keyring items and folders (a temporary
-folder, or `CAMERACTRL_TEST_DIR=<dir>`), so it never meets the real CameraCtrl, its settings or your photos;
-it records a test tone instead of the microphone. `CAMERACTRL_TEST_SOURCE=videotestsrc` replaces the
-cameras with GStreamer test patterns (with a matching RAW stream) and two made-up lenses, without asking
-libcamera. `CAMERACTRL_PAGE=you|modes|settings|
-settings:<0..1>|lockon|lockoff|import:<file>` opens a screen, `CAMERACTRL_ACTIONS="2:shoot,5:mode:video,…"`
-runs actions after that many seconds (shoot, mode:<m>, pro, tab:<t>, lens:<n>, manual:<iso>/<µs>,
-focus:<v>, wb:<preset>, zoom:<v>, torch:on|off, use, retake, stop, scan:<text>, page:<p>, egg, close, quit),
-and `CAMERACTRL_DEBUG=1` prints frame rates, exposure and capture timings.
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Licence
 

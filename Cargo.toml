@@ -26,6 +26,10 @@ libc = "0.2"
 # QR codes and barcodes: the Rust port of ZXing (what the Android app uses), decoders only.
 rxing = { version = "0.9", default-features = false, features = ["decoders", "qrcode", "datamatrix", "aztec", "pdf417", "oned", "encoding_rs"] }
 
+[features]
+# Test runs only (screen hooks, mock data, frame measurements): never in release builds.
+testhooks = []
+
 [build-dependencies]
 glib-build-tools = "0.22"
 cc = "1"

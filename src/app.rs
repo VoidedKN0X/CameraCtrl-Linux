@@ -15,7 +15,7 @@ thread_local! {
 /// CAMERACTRL_TEST=1: its own app id, keyring items and folders (see paths.rs), so a test run
 /// never meets the real CameraCtrl, its settings or the photos in Pictures.
 pub fn test_mode() -> bool {
-    std::env::var("CAMERACTRL_TEST").map(|v| v == "1").unwrap_or(false)
+    crate::test_env("CAMERACTRL_TEST").map(|v| v == "1").unwrap_or(false)
 }
 
 pub fn app_id() -> &'static str {

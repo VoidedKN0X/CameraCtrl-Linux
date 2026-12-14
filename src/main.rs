@@ -25,17 +25,18 @@ use crate::ui::window::{Launch, Window};
 
 pub const APP_ID: &str = "com.vknxworks.CameraCtrl";
 
-const HELP: &str = "Usage: cameractrl [--photo | --night | --video | --interval | --scan] [--take-photo FILE] [--probe]
+const HELP: &str = "Usage: cameractrl [--photo | --night | --video | --interval | --scan] [--take-photo FILE]
 
   --photo, --night, --video, --interval, --scan
                      open the camera in that mode
   --take-photo FILE  one photo for another app or a script: you check it (Use photo or Retake)
                      and it is written to FILE, not saved in your library; the file's path is
                      printed (exit status 1 when cancelled)
-  --probe            list the cameras and check that each one delivers frames (nothing is saved
-                     or shown), then exit
 ";
 
+/// Test builds only: `--probe` lists the cameras and checks that each one delivers frames
+/// (nothing is saved or shown), then exits.
+#[cfg(feature = "testhooks")]
 fn probe() -> glib::ExitCode {
     let _ = gst::init();
     let lenses = camera::lenses();
@@ -64,10 +65,25 @@ fn probe() -> glib::ExitCode {
     glib::ExitCode::SUCCESS
 }
 
+
+/// Test runs only (the `testhooks` feature, and unit tests): an environment hook. Release builds
+/// never read these (and don't contain their names).
+#[allow(dead_code)]
+pub fn test_env(name: &str) -> Result<String, std::env::VarError> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var(name) } else { Err(std::env::VarError::NotPresent) }
+}
+
+/// [test_env] for `var_os`.
+#[allow(dead_code)]
+pub fn test_env_os(name: &str) -> Option<std::ffi::OsString> {
+    if cfg!(any(test, feature = "testhooks")) { std::env::var_os(name) } else { None }
+}
+
 fn main() -> glib::ExitCode {
     // Test runs get folders of their own before anything reads XDG.
     data::paths::init_test_dirs();
     let args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "testhooks")]
     if args.iter().any(|a| a == "--probe") {
         return probe();
     }
@@ -197,12 +213,12 @@ fn activate(app: &adw::Application, mode: Option<Mode>, launch: Option<Launch>) 
     let w = Window::new(app, launch);
     w.start();
     w.present();
-    if let Ok(p) = std::env::var("CAMERACTRL_PAGE") {
+    if let Ok(p) = crate::test_env("CAMERACTRL_PAGE") {
         unsafe { std::env::remove_var("CAMERACTRL_PAGE") };
         let w2 = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || ui::you::open_named(&w2, &p));
     }
-    if let Ok(a) = std::env::var("CAMERACTRL_ACTIONS") {
+    if let Ok(a) = crate::test_env("CAMERACTRL_ACTIONS") {
         // Once per run of the app.
         unsafe { std::env::remove_var("CAMERACTRL_ACTIONS") };
         if let Some(c) = w.camera() {

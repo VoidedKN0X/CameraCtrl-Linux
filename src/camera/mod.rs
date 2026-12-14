@@ -21,7 +21,7 @@ use serde::Deserialize;
 /// The cameras are a test pattern (CAMERACTRL_TEST_SOURCE=videotestsrc): for checking screens
 /// and the save path without a picture of anyone's surroundings.
 pub fn test_source() -> bool {
-    std::env::var("CAMERACTRL_TEST_SOURCE").map(|v| !v.is_empty()).unwrap_or(false)
+    crate::test_env("CAMERACTRL_TEST_SOURCE").map(|v| !v.is_empty()).unwrap_or(false)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -210,7 +210,7 @@ pub fn open_uri(parent: &impl IsA<gtk::Window>, uri: &str) {
 
 /// For checking flows on a device: CAMERACTRL_AUTO=ok answers the next dialog with "ok" after 3 seconds.
 pub fn auto_respond(d: &adw::AlertDialog) {
-    if std::env::var("CAMERACTRL_AUTO").as_deref() != Ok("ok") {
+    if crate::test_env("CAMERACTRL_AUTO").as_deref() != Ok("ok") {
         return;
     }
     unsafe { std::env::remove_var("CAMERACTRL_AUTO") };
