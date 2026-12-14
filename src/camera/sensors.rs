@@ -77,8 +77,10 @@ pub fn gravity() -> Option<[f32; 3]> {
     let scale = std::fs::read_to_string(d.join("in_accel_scale")).ok().and_then(|s| s.trim().parse::<f32>().ok()).unwrap_or(1.0);
     let m = mount_matrix(&d);
     let mut g = [0.0f32; 3];
+    // IIO reports the opposite sign to Android (about -1 g on y when the phone stands upright,
+    // as iio-sensor-proxy reads it), so turn it round to Android's convention.
     for (i, gi) in g.iter_mut().enumerate() {
-        *gi = (m[i][0] * raw[0] + m[i][1] * raw[1] + m[i][2] * raw[2]) * scale;
+        *gi = -(m[i][0] * raw[0] + m[i][1] * raw[1] + m[i][2] * raw[2]) * scale;
     }
     Some(g)
 }

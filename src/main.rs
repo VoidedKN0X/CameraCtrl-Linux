@@ -54,12 +54,13 @@ fn probe() -> glib::ExitCode {
         })) {
             Ok(s) => {
                 std::thread::sleep(std::time::Duration::from_secs(2));
-                drop(s);
-                println!("  {} frames in 2 s at {w}×{h}", n.load(std::sync::atomic::Ordering::Relaxed));
+                println!("  {} frames in 2 s at {w}×{h} · mounted {}° · frame orientation {} (EXIF)", n.load(std::sync::atomic::Ordering::Relaxed), l.rotation, s.orientation);
             }
             Err(e) => println!("  couldn't open: {e}"),
         }
     }
+    let rot = camera::sensors::device_rotation();
+    println!("phone turned {rot:?}° (None = lying flat), gravity {:?}", camera::sensors::gravity());
     glib::ExitCode::SUCCESS
 }
 
