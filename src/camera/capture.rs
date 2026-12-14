@@ -47,9 +47,9 @@ pub fn bracket_plan(base_us: i64, base_iso: i32, iso_min: i32, iso_max: i32, us_
         .map(|ev| {
             let factor = 2f64.powi(*ev);
             let target = base_us as f64 * base_iso as f64 * factor;
-            let ns = ((base_us as f64 * factor).round() as i64).clamp(us_min, cap);
-            let iso = ((target / ns as f64).round() as i32).clamp(iso_min, iso_max);
-            let ns = ((target / iso as f64).round() as i64).clamp(us_min, cap);
+            let ns = ((base_us as f64 * factor).round() as i64).max(us_min).min(cap);
+            let iso = ((target / ns as f64).round() as i32).max(iso_min).min(iso_max);
+            let ns = ((target / iso as f64).round() as i64).max(us_min).min(cap);
             (ns, iso)
         })
         .collect()

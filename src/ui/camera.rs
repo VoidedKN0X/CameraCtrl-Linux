@@ -1360,7 +1360,7 @@ impl CameraPage {
                 row.append(&pill(t("AF"), m.focus.is_none(), true, move || {
                     if let Some(me) = upgrade(&w) {
                         let mut m = me.0.ctl.manual();
-                        m.focus = if m.focus.is_none() { Some(me.0.ctl.meta().lens.clamp(0.0, lmax)) } else { None };
+                        m.focus = if m.focus.is_none() { Some(me.0.ctl.meta().lens.max(0.0).min(lmax)) } else { None };
                         me.0.ctl.set_manual(m);
                         me.rebuild();
                     }

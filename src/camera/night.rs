@@ -63,8 +63,10 @@ pub fn plan(ae_us: i64, ae_iso: i32, iso_min: i32, iso_max: i32, us_min: i64, us
         Preset::Handheld => ae_us.min(cap),
         Preset::Tripod => ((total / iso_min as f64).min((cap as f64).max(ae_us as f64)) as i64).min(us_max),
     }
-    .clamp(us_min, us_max);
-    let iso = ((total / t as f64).round() as i32).clamp(iso_min, iso_max);
+    // max/min, not clamp: a camera reporting min > max must not panic.
+    .max(us_min)
+    .min(us_max);
+    let iso = ((total / t as f64).round() as i32).max(iso_min).min(iso_max);
     (t, iso)
 }
 
@@ -245,6 +247,17 @@ mod tests {
             .collect();
         Plane { w, h, data }
     }
+    /// A camera that reports nonsense limits (min above max, zero) gets an exposure, not a panic.
+    #[test]
+    fn nonsense_limits_never_panic() {
+        for p in [Preset::Handheld, Preset::Tripod] {
+            let _ = plan(10_000, 100, 800, 100, 1_000_000, 10, p);
+            let _ = plan(0, 0, 0, 0, 0, 0, p);
+        }
+        let _ = crate::camera::capture::bracket_plan(10_000, 100, 800, 100, 1_000_000, 10, &[-2, 0, 2]);
+        let _ = crate::camera::capture::bracket_plan(0, 0, 0, 0, 0, 0, &[-2, 0, 2]);
+    }
+
     #[test]
     fn finds_shift() {
         let base = noise_plane(300, 200, 1);

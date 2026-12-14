@@ -388,7 +388,7 @@ impl Controller {
         let mut c = Controls { set: ffi::SET_AE | ffi::SET_EV, ae: m.auto as i32, ev: m.ev as f32 * EV_STEP, ..Default::default() };
         if !m.auto && lens.manual {
             let (lo, hi) = lens.exposure_us.unwrap_or((1, 1_000_000));
-            let e = m.exposure_us.clamp(lo, hi);
+            let e = m.exposure_us.max(lo).min(hi);
             c.set |= ffi::SET_EXPOSURE | ffi::SET_GAIN;
             c.exposure_us = e as i32;
             c.gain = (m.iso as f32 / 100.0).max(1.0);
