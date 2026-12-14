@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/CameraCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+    <file alias="icons/scalable/actions/cameractrl-backspace-symbolic.svg">icons/scalable/actions/cameractrl-backspace-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-bolt-symbolic.svg">icons/scalable/actions/cameractrl-bolt-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-bug-symbolic.svg">icons/scalable/actions/cameractrl-bug-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-code-symbolic.svg">icons/scalable/actions/cameractrl-code-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-download-symbolic.svg">icons/scalable/actions/cameractrl-download-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-flash-auto-symbolic.svg">icons/scalable/actions/cameractrl-flash-auto-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-flash-off-symbolic.svg">icons/scalable/actions/cameractrl-flash-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-flash-on-symbolic.svg">icons/scalable/actions/cameractrl-flash-on-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-gavel-symbolic.svg">icons/scalable/actions/cameractrl-gavel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-grid-off-symbolic.svg">icons/scalable/actions/cameractrl-grid-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-grid-symbolic.svg">icons/scalable/actions/cameractrl-grid-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-hdr-symbolic.svg">icons/scalable/actions/cameractrl-hdr-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-heart-symbolic.svg">icons/scalable/actions/cameractrl-heart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-histogram-symbolic.svg">icons/scalable/actions/cameractrl-histogram-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-layers-symbolic.svg">icons/scalable/actions/cameractrl-layers-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-level-symbolic.svg">icons/scalable/actions/cameractrl-level-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-macro-symbolic.svg">icons/scalable/actions/cameractrl-macro-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-movie-symbolic.svg">icons/scalable/actions/cameractrl-movie-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-peaking-symbolic.svg">icons/scalable/actions/cameractrl-peaking-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-phone-symbolic.svg">icons/scalable/actions/cameractrl-phone-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-photo-size-symbolic.svg">icons/scalable/actions/cameractrl-photo-size-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-quality-symbolic.svg">icons/scalable/actions/cameractrl-quality-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-raw-symbolic.svg">icons/scalable/actions/cameractrl-raw-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-sensor-symbolic.svg">icons/scalable/actions/cameractrl-sensor-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-speed-symbolic.svg">icons/scalable/actions/cameractrl-speed-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-stabilize-symbolic.svg">icons/scalable/actions/cameractrl-stabilize-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-timelapse-symbolic.svg">icons/scalable/actions/cameractrl-timelapse-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-timer-off-symbolic.svg">icons/scalable/actions/cameractrl-timer-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-timer-symbolic.svg">icons/scalable/actions/cameractrl-timer-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-torch-off-symbolic.svg">icons/scalable/actions/cameractrl-torch-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-torch-on-symbolic.svg">icons/scalable/actions/cameractrl-torch-on-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-tune-symbolic.svg">icons/scalable/actions/cameractrl-tune-symbolic.svg</file>
+    <file alias="icons/scalable/actions/cameractrl-upload-symbolic.svg">icons/scalable/actions/cameractrl-upload-symbolic.svg</file>
+  </gresource>
+</gresources>

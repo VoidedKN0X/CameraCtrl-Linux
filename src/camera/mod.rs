@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The lenses as libcamera reports them (Lenses.kt): what each one offers, read at start;
+//! nothing here is specific to one phone model.
+
+pub mod capture;
+pub mod closeup;
+pub mod controller;
+pub mod dng;
+pub mod exif;
+pub mod ffi;
+pub mod frames;
+pub mod night;
+pub mod recorder;
+pub mod sensors;
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+
+/// The cameras are a test pattern (CAMERACTRL_TEST_SOURCE=videotestsrc): for checking screens
+/// and the save path without a picture of anyone's surroundings.
+pub fn test_source() -> bool {
+    std::env::var("CAMERACTRL_TEST_SOURCE").map(|v| !v.is_empty()).unwrap_or(false)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RawProfile {
+    Raw16,
+    Raw12,
+    Raw10,
+}
+
+impl RawProfile {
+    pub const ALL: [RawProfile; 3] = [RawProfile::Raw16, RawProfile::Raw12, RawProfile::Raw10];
+    pub fn name(&self) -> &'static str {
+        match self {
+            RawProfile::Raw16 => "RAW16",
+            RawProfile::Raw12 => "RAW12",
+            RawProfile::Raw10 => "RAW10",
+        }
+    }
+    pub fn from_name(n: &str) -> Option<RawProfile> {
+        RawProfile::ALL.into_iter().find(|p| p.name() == n)
+    }
+}
+
+/// A RAW format libcamera offers: its name (SBGGR10_CSI2P ...), profile and largest size.
+#[derive(Clone, Debug)]
+pub struct RawFormat {
+    pub name: String,
+    pub profile: RawProfile,
+    pub size: (u32, u32),
+}
+
+#[derive(Clone, Debug)]
+pub struct Lens {
+    pub id: String,
+    /// Position in libcamera's list (lens numbers on screen start at 1).
+    pub index: usize,
+    pub model: String,
+    /// 0 front, 1 back, 2 external.
+    pub location: i32,
+    pub rotation: i32,
+    pub cfa: i32,
+    pub pixel_array: (u32, u32),
+    pub unit_cell_nm: (u32, u32),
+    pub pipeline: String,
+    /// Sizes of the processed stream (the viewfinder, video and JPEG).
+    pub processed: Vec<(u32, u32)>,
+    /// The largest processed size: what a JPEG is saved at.
+    pub still: (u32, u32),
+    pub raws: Vec<RawFormat>,
+    pub controls: HashMap<String, [f64; 3]>,
+    pub has_af: bool,
+    /// Manual exposure: ExposureTime and AnalogueGain can be set.
+    pub manual: bool,
+    /// ISO range (analogue gain × 100).
+    pub iso: Option<(i32, i32)>,
+    /// Exposure time range in µs, as far as the frame length allows (longer by stretching frames).
+    pub exposure_us: Option<(i64, i64)>,
+    pub min_frame_us: i64,
+    pub ev: Option<(f32, f32)>,
+    /// The lens position range (LensPosition); libcamera's soft ISP gives its own units.
+    pub lens_max: f32,
+    /// White balance presets can be set (manual colour gains and a gains-by-temperature curve).
+    pub wb_curve: Vec<(f32, f32, f32)>,
+}
+
+impl Lens {
+    /// The short label in the lens row: its number.
+    pub fn label(&self) -> String {
+        (self.index + 1).to_string()
+    }
+    pub fn resolve_raw(&self, preferred: Option<RawProfile>) -> Option<&RawFormat> {
+        if let Some(p) = preferred {
+            if let Some(r) = self.raws.iter().find(|r| r.profile == p) {
+                return Some(r);
+            }
+        }
+        RawProfile::ALL.iter().find_map(|p| self.raws.iter().find(|r| r.profile == *p))
+    }
+    pub fn raw_size(&self) -> Option<(u32, u32)> {
+        self.resolve_raw(None).map(|r| r.size)
+    }
+    /// EXIF orientation of the frames as they come (libcamera's orientation for the mounting).
+    pub fn orientation(&self) -> i32 {
+        match self.rotation.rem_euclid(360) {
+            90 => 8,
+            180 => 3,
+            270 => 6,
+            _ => 1,
+        }
+    }
+    pub fn video_sizes(&self) -> Vec<(u32, u32)> {
+        self.processed.iter().copied().filter(|(w, h)| (*w as f32 / *h as f32 - 16.0 / 9.0).abs() < 0.02).collect()
+    }
+    /// The viewfinder: a 4:3 size near 1280 wide (the sensor's shape), cheap to show.
+    pub fn preview_size(&self, aspect: f32) -> (u32, u32) {
+        let mut best = None;
+        for &(w, h) in &self.processed {
+            if ((w as f32 / h as f32) - aspect).abs() > 0.02 || w > 1600 {
+                continue;
+            }
+            if best.map(|(bw, _): (u32, u32)| w > bw).unwrap_or(true) {
+                best = Some((w, h));
+            }
+        }
+        best.unwrap_or((1280, (1280.0 / aspect) as u32 & !1))
+    }
+    pub fn sensor_aspect(&self) -> f32 {
+        let (w, h) = if self.pixel_array.0 > 0 { self.pixel_array } else { self.still };
+        if h == 0 { 4.0 / 3.0 } else { w.max(h) as f32 / w.min(h) as f32 }
+    }
+    /// Closest focus in the lens's own units (0 for fixed focus).
+    pub fn min_focus(&self) -> f32 {
+        if self.has_af { self.lens_max } else { 0.0 }
+    }
+    pub fn flash(&self) -> bool {
+        self.location == 1 && crate::camera::sensors::flash_available()
+    }
+    /// Colour gains (red, blue) for a colour temperature, from the tuning's curve.
+    pub fn gains_for(&self, ct: f32) -> Option<[f32; 2]> {
+        let c = &self.wb_curve;
+        if c.is_empty() {
+            return None;
+        }
+        if ct <= c[0].0 {
+            return Some([c[0].1, c[0].2]);
+        }
+        for w in c.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            if ct <= b.0 {
+                let t = (ct - a.0) / (b.0 - a.0);
+                return Some([a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t]);
+            }
+        }
+        let l = c[c.len() - 1];
+        Some([l.1, l.2])
+    }
+}
+
+#[derive(Deserialize)]
+struct InfoJson {
+    id: String,
+    #[serde(default)]
+    model: String,
+    #[serde(default)]
+    location: i32,
+    #[serde(default)]
+    rotation: i32,
+    #[serde(default)]
+    cfa: i32,
+    #[serde(default)]
+    pixel_array: (u32, u32),
+    #[serde(default)]
+    unit_cell_nm: (u32, u32),
+    #[serde(default)]
+    pipeline: String,
+    #[serde(default)]
+    processed: HashMap<String, Vec<(u32, u32)>>,
+    #[serde(default)]
+    still: (u32, u32),
+    #[serde(default)]
+    raw: HashMap<String, Vec<(u32, u32)>>,
+    #[serde(default)]
+    controls: HashMap<String, [f64; 3]>,
+}
+
+fn raw_format(name: &str, sizes: &[(u32, u32)]) -> Option<RawFormat> {
+    // S<cfa><bits>[_CSI2P]
+    let rest = name.strip_prefix('S')?;
+    let cfa: String = rest.chars().take(4).collect();
+    if !["BGGR", "RGGB", "GRBG", "GBRG"].contains(&cfa.as_str()) {
+        return None;
+    }
+    let tail = &rest[4..];
+    let packed = tail.ends_with("_CSI2P");
+    let bits: u32 = tail.trim_end_matches("_CSI2P").parse().ok()?;
+    let profile = match bits {
+        16 => RawProfile::Raw16,
+        12 => RawProfile::Raw12,
+        10 => RawProfile::Raw10,
+        _ => return None,
+    };
+    // Only layouts CameraCtrl can turn into a DNG.
+    if packed && bits == 16 {
+        return None;
+    }
+    let size = sizes.iter().copied().max_by_key(|(w, h)| *w as u64 * *h as u64)?;
+    let _ = cfa;
+    Some(RawFormat { name: name.to_string(), profile, size })
+}
+
+/// The tuning's colour gains by temperature (libcamera's soft ISP: Awb colourGains).
+fn wb_curve(pipeline: &str, model: &str) -> Vec<(f32, f32, f32)> {
+    if pipeline != "simple" || model.is_empty() {
+        return vec![];
+    }
+    let mut dirs = vec![];
+    if let Ok(d) = std::env::var("LIBCAMERA_IPA_CONFIG_PATH") {
+        dirs.extend(d.split(':').map(|s| format!("{s}/softisp")));
+    }
+    dirs.push("/etc/libcamera/ipa/softisp".into());
+    dirs.push("/usr/share/libcamera/ipa/softisp".into());
+    let text = dirs.iter().find_map(|d| std::fs::read_to_string(format!("{d}/{model}.yaml")).ok()).unwrap_or_default();
+    let mut out = vec![];
+    for line in text.lines() {
+        let l = line.trim();
+        // - { ct: 2856, gains: [ 1.377957, 2.769483 ] }
+        let Some(rest) = l.strip_prefix("- { ct:") else { continue };
+        let Some((ct, g)) = rest.split_once(", gains:") else { continue };
+        let nums: Vec<f32> = g.trim().trim_start_matches('[').trim_end_matches('}').trim().trim_end_matches(']').split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        if let (Ok(ct), [r, b]) = (ct.trim().parse::<f32>(), nums.as_slice()) {
+            out.push((ct, *r, *b));
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+fn from_info(i: InfoJson, index: usize) -> Lens {
+    let processed = i.processed.get("XBGR8888").or_else(|| i.processed.values().next()).cloned().unwrap_or_default();
+    let mut raws: Vec<RawFormat> = i.raw.iter().filter_map(|(n, s)| raw_format(n, s)).collect();
+    raws.sort_by_key(|r| r.profile as u8);
+    let c = &i.controls;
+    let has_af = c.contains_key("LensPosition") && c.contains_key("AfMode");
+    let manual = c.contains_key("ExposureTime") && c.contains_key("AnalogueGain");
+    let iso = c.get("AnalogueGain").map(|g| ((g[0].max(1.0) * 100.0).round() as i32, (g[1] * 100.0).round() as i32));
+    let fd = c.get("FrameDurationLimits").copied();
+    let exposure_us = c.get("ExposureTime").map(|e| {
+        // The longest exposure is as long as the longest frame.
+        let max = fd.map(|f| f[1] as i64).unwrap_or(e[1] as i64).max(e[1] as i64);
+        (e[0].max(1.0) as i64, max)
+    });
+    let ev = c.get("ExposureValue").map(|e| (e[0] as f32, e[1] as f32));
+    let lens_max = c.get("LensPosition").map(|l| l[1] as f32).unwrap_or(0.0);
+    let still = if i.still.0 > 0 { i.still } else { processed.iter().copied().max_by_key(|(w, h)| *w as u64 * *h as u64).unwrap_or((0, 0)) };
+    Lens {
+        wb_curve: if c.contains_key("ColourGains") { wb_curve(&i.pipeline, &i.model) } else { vec![] },
+        id: i.id,
+        index,
+        model: i.model,
+        location: i.location,
+        rotation: i.rotation,
+        cfa: i.cfa,
+        pixel_array: i.pixel_array,
+        unit_cell_nm: i.unit_cell_nm,
+        pipeline: i.pipeline,
+        processed,
+        still,
+        raws,
+        has_af,
+        manual,
+        iso,
+        exposure_us,
+        min_frame_us: fd.map(|f| f[0] as i64).unwrap_or(33_333),
+        ev,
+        lens_max,
+        controls: i.controls,
+    }
+}
+
+/// Two made-up lenses for computers without a camera (test runs only).
+fn test_lenses() -> Vec<Lens> {
+    let sizes: Vec<(u32, u32)> = vec![(640, 480), (1280, 720), (1280, 960), (1920, 1080), (2560, 1440), (3840, 2160), (4000, 3000)];
+    let controls: HashMap<String, [f64; 3]> = [
+        ("ExposureTime", [40.0, 66000.0, 0.0]),
+        ("AnalogueGain", [1.0, 16.0, 1.0]),
+        ("ExposureValue", [-8.0, 8.0, 0.0]),
+        ("LensPosition", [0.0, 100.0, 50.0]),
+        ("AfMode", [0.0, 2.0, 2.0]),
+        ("ColourGains", [1.0, 4.0, 1.0]),
+        ("FrameDurationLimits", [33333.0, 500000.0, 33333.0]),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v))
+    .collect();
+    let mk = |id: &str, idx: usize, model: &str, rot: i32, af: bool| {
+        let mut c = controls.clone();
+        if !af {
+            c.remove("LensPosition");
+            c.remove("AfMode");
+        }
+        let mut raw = HashMap::new();
+        raw.insert("SBGGR10_CSI2P".to_string(), vec![(4000, 3000)]);
+        from_info(InfoJson { id: id.into(), model: model.into(), location: 1, rotation: rot, cfa: 3, pixel_array: (4000, 3000), unit_cell_nm: (1000, 1000), pipeline: "test".into(), processed: [("XBGR8888".to_string(), sizes.clone())].into_iter().collect(), still: (4000, 3000), raw, controls: c }, idx)
+    };
+    vec![mk("/test/main", 0, "testpattern", 90, true), mk("/test/wide", 1, "testpattern", 270, false)]
+}
+
+static LENSES: OnceLock<Vec<Lens>> = OnceLock::new();
+
+/// Every lens, read once (libcamera's camera list). On a computer without libcamera, with the
+/// test source, two made-up lenses.
+pub fn lenses() -> Vec<Lens> {
+    LENSES
+        .get_or_init(|| {
+            let list: Vec<InfoJson> = ffi::info_json().and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
+            let lenses: Vec<Lens> = list.into_iter().enumerate().map(|(i, j)| from_info(j, i)).collect();
+            if lenses.is_empty() && test_source() { test_lenses() } else { lenses }
+        })
+        .clone()
+}
+
+pub fn mp(w: u32, h: u32) -> String {
+    let m = w as f64 * h as f64 / 1e6;
+    if m >= 10.0 { format!("{:.0} MP", m) } else { format!("{:.1} MP", m) }
+}

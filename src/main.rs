@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! CameraCtrl for Linux phones: a private, offline camera that saves the sensor's own RAW data,
+//! on GTK4/libadwaita with libcamera. It never goes online.
+
+mod app;
+mod camera;
+mod data;
+mod events;
+mod i18n;
+mod interval;
+mod rt;
+mod scan;
+mod theme;
+mod ui;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+use crate::camera::controller::Mode;
+use crate::ui::window::{Launch, Window};
+
+pub const APP_ID: &str = "com.vknxworks.CameraCtrl";
+
+const HELP: &str = "Usage: cameractrl [--photo | --night | --video | --interval | --scan] [--take-photo FILE] [--probe]
+
+  --photo, --night, --video, --interval, --scan
+                     open the camera in that mode
+  --take-photo FILE  one photo for another app or a script: you check it (Use photo or Retake)
+                     and it is written to FILE, not saved in your library; the file's path is
+                     printed (exit status 1 when cancelled)
+  --probe            list the cameras and check that each one delivers frames (nothing is saved
+                     or shown), then exit
+";
+
+fn probe() -> glib::ExitCode {
+    let _ = gst::init();
+    let lenses = camera::lenses();
+    if lenses.is_empty() {
+        println!("no cameras");
+        return glib::ExitCode::FAILURE;
+    }
+    for l in &lenses {
+        println!("lens {} ({}): {} · still {}×{} · RAW {:?} · AF {} · manual {} · ISO {:?} · exposure {:?} µs", l.label(), l.id, l.model, l.still.0, l.still.1, l.raws.iter().map(|r| &r.name).collect::<Vec<_>>(), l.has_af, l.manual, l.iso, l.exposure_us);
+        let n = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let n2 = n.clone();
+        let (w, h) = l.preview_size(l.sensor_aspect());
+        // Frames are only counted.
+        match camera::ffi::Session::open(&l.id, w, h, false, &Default::default(), Box::new(move |_| {
+            n2.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        })) {
+            Ok(s) => {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                drop(s);
+                println!("  {} frames in 2 s at {w}×{h}", n.load(std::sync::atomic::Ordering::Relaxed));
+            }
+            Err(e) => println!("  couldn't open: {e}"),
+        }
+    }
+    glib::ExitCode::SUCCESS
+}
+
+fn main() -> glib::ExitCode {
+    // Test runs get folders of their own before anything reads XDG.
+    data::paths::init_test_dirs();
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--probe") {
+        return probe();
+    }
+    let _ = rt::rt();
+    let _ = gst::init();
+    gio::resources_register_include!("cameractrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(app::app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    app.connect_startup(|app| {
+        app::set(app);
+        events::init();
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/CameraCtrl/icons");
+        }
+        let s = data::settings::load();
+        theme::init("/com/vknxworks/CameraCtrl", &s.theme);
+        theme::set_options(s.system_accent, s.reduce_transparency);
+        let quit = gio::SimpleAction::new("quit", None);
+        quit.connect_activate(|_, _| {
+            if let Some(a) = app::get() {
+                a.quit();
+            }
+        });
+        app.add_action(&quit);
+        app.set_accels_for_action("app.quit", &["<Ctrl>q"]);
+        let stop = gio::SimpleAction::new("interval-stop", None);
+        stop.connect_activate(|_, _| interval::stop());
+        app.add_action(&stop);
+        let act = gio::SimpleAction::new("activate", None);
+        act.connect_activate(|_, _| {
+            if let Some(a) = app::get() {
+                activate(&a, None, None);
+            }
+        });
+        app.add_action(&act);
+    });
+    app.connect_shutdown(|_| {
+        camera::controller::close_all();
+        camera::sensors::set_torch(false);
+        data::paths::cleanup_test_dirs();
+    });
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().to_string()).collect();
+        let mut mode = None;
+        let mut take: Option<PathBuf> = None;
+        let mut i = 0;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--photo" => mode = Some(Mode::Photo),
+                "--night" => mode = Some(Mode::Night),
+                "--video" => mode = Some(Mode::Video),
+                "--interval" => mode = Some(Mode::Interval),
+                "--scan" => mode = Some(Mode::Scan),
+                "--take-photo" => {
+                    let Some(f) = args.get(i + 1) else {
+                        cl.printerr_literal("--take-photo needs a file\n");
+                        return glib::ExitCode::FAILURE;
+                    };
+                    let Some(p) = cl.create_file_for_arg(f).path() else { return glib::ExitCode::FAILURE };
+                    // Never into CameraCtrl's own library: another app can't make it overwrite a photo you took.
+                    let inside = |d: PathBuf| p.parent().and_then(|x| x.canonicalize().ok()).zip(d.canonicalize().ok()).map(|(a, b)| a.starts_with(b)).unwrap_or(false);
+                    if inside(data::paths::photos_dir()) || inside(data::paths::videos_dir()) || p.is_dir() {
+                        cl.printerr_literal("refused: not into CameraCtrl's own folders\n");
+                        return glib::ExitCode::FAILURE;
+                    }
+                    take = Some(p);
+                    i += 1;
+                }
+                "--help" | "-h" => {
+                    cl.print_literal(HELP);
+                    return glib::ExitCode::SUCCESS;
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        if let Some(p) = take {
+            if Window::current().is_some() {
+                cl.printerr_literal("CameraCtrl is open; close it first\n");
+                return glib::ExitCode::FAILURE;
+            }
+            let held = Rc::new(RefCell::new(Some(cl.clone())));
+            let done: Rc<dyn Fn(Option<PathBuf>)> = Rc::new(move |r| {
+                let Some(cl) = held.borrow_mut().take() else { return };
+                match r {
+                    Some(p) => {
+                        cl.print_literal(&format!("{}\n", p.display()));
+                        cl.set_exit_code(glib::ExitCode::SUCCESS);
+                    }
+                    None => cl.set_exit_code(glib::ExitCode::FAILURE),
+                }
+                cl.done();
+            });
+            activate(app, None, Some(Launch::Photo(p, done)));
+            return glib::ExitCode::SUCCESS;
+        }
+        activate(app, mode, None);
+        glib::ExitCode::SUCCESS
+    });
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, mode: Option<Mode>, launch: Option<Launch>) {
+    if let Some(w) = Window::current() {
+        w.present();
+        if let Some(m) = mode {
+            w.open_mode(m);
+        }
+        return;
+    }
+    let launch = launch.unwrap_or(Launch::Normal(mode.unwrap_or(Mode::Photo)));
+    let w = Window::new(app, launch);
+    w.start();
+    w.present();
+    if let Ok(p) = std::env::var("CAMERACTRL_PAGE") {
+        unsafe { std::env::remove_var("CAMERACTRL_PAGE") };
+        let w2 = w.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || ui::you::open_named(&w2, &p));
+    }
+    if let Ok(a) = std::env::var("CAMERACTRL_ACTIONS") {
+        // Once per run of the app.
+        unsafe { std::env::remove_var("CAMERACTRL_ACTIONS") };
+        if let Some(c) = w.camera() {
+            c.test_actions(&a);
+        }
+    }
+}

@@ -1,0 +1,69 @@
+/* Ctrl series look (VKNXWorks), from the Android app's Theme.kt. Colours come from theme-light.css / theme-dark.css. */
+/* Shapes: cards 22, hero 30, controls 14-16. */
+.card, list.boxed-list, .boxed-list { border-radius: 22px; }
+button:not(.circular):not(.flat):not(.pill):not(.chip):not(.key):not(.pkey) { border-radius: 14px; }
+entry, .entry { border-radius: 14px; }
+.dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
+.ctrl-label { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 11px; letter-spacing: 1px; color: var(--ctrl-muted); }
+.mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; }
+.profile-button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.profile-badge { min-width: 10px; min-height: 10px; border-radius: 4px; background: var(--accent-bg-color); margin: 2px; }
+.accent-button { background: var(--accent-bg-color); color: var(--accent-fg-color); min-height: 48px; font-weight: 600; border-radius: 999px; }
+.accent-button:disabled { background: var(--ctrl-raised); color: var(--ctrl-muted); }
+.outline-button { background: var(--card-bg-color); border: 1px solid var(--ctrl-border); min-height: 48px; font-weight: 600; }
+.square-button { min-width: 44px; min-height: 44px; padding: 0; background: transparent; border: 1px solid var(--ctrl-border); }
+.message-tile { min-width: 72px; min-height: 72px; border-radius: 24px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
+.avatar-tile { border-radius: 22px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 68px; min-height: 68px; }
+.footer-badges { font-weight: 700; font-size: 0.75em; letter-spacing: 1.5px; color: var(--ctrl-muted); }
+.accent-text, .accent-text label { color: var(--accent-color); }
+/* The app lock */
+.lock-badge { border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 72px; min-height: 72px; }
+.brand { font-weight: 700; font-size: 0.75em; letter-spacing: 2px; color: var(--ctrl-muted); }
+.pin-dots { font-size: 28px; letter-spacing: 8px; }
+.pin-key { min-width: 72px; min-height: 56px; font-size: 22px; border-radius: 999px; }
+
+/* The camera: always black, with light text and controls (Ink #F2F2EE), whatever the theme. */
+.camera { background: #000000; color: #F2F2EE; }
+
+.cam-top { padding: 8px 12px; }
+.cam-ink { color: #F2F2EE; }
+.cam-dim { color: rgba(242, 242, 238, 0.7); }
+.cam-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; font-weight: 700; font-size: 12px; padding: 8px 12px; min-height: 0; min-width: 0; box-shadow: none; }
+.cam-pill.active { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.cam-pill:disabled { opacity: 0.5; }
+.cam-icon { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: transparent; color: #F2F2EE; box-shadow: none; }
+.cam-icon.active { color: var(--accent-color); }
+.cam-badge { font-size: 9px; font-weight: 700; color: #F2F2EE; margin: 0 -7px -5px 0; }
+.cam-profile { background: rgba(255, 255, 255, 0.12); border-color: transparent; color: #F2F2EE; }
+.cam-tag { border-radius: 8px; padding: 4px 10px; color: #F2F2EE; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 600; }
+.cam-tag-scrim { background: rgba(0, 0, 0, 0.4); }
+.cam-tag-accent { background: alpha(var(--accent-bg-color), 0.85); }
+.cam-tag-error, .cam-tag-rec { background: rgba(179, 38, 30, 0.8); }
+.cam-macro { border-radius: 8px; padding: 6px 12px; min-height: 0; background: alpha(var(--accent-bg-color), 0.9); color: var(--accent-fg-color); font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 700; }
+.cam-countdown { font-size: 88px; font-weight: 600; color: #F2F2EE; }
+.cam-lens { min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.13); color: #F2F2EE; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 700; box-shadow: none; }
+.cam-lens.active { background: rgba(255, 255, 255, 0.33); color: var(--accent-color); }
+.cam-round { border-radius: 999px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; padding: 0; min-width: 52px; min-height: 52px; box-shadow: none; }
+.cam-round:disabled { opacity: 0.4; }
+.cam-thumb > picture { border-radius: 999px; }
+.cam-shutter { border-radius: 999px; background: transparent; padding: 0; min-width: 78px; min-height: 78px; box-shadow: none; }
+.cam-shutter:hover, .cam-shutter:active { background: rgba(255, 255, 255, 0.08); }
+.cam-shutter:disabled { opacity: 0.5; }
+.cam-shutter-icon { color: #000000; }
+.cam-shutter-icon-light { color: #F2F2EE; }
+.cam-mode { background: transparent; color: rgba(242, 242, 238, 0.7); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; border-radius: 10px; padding: 10px 16px; min-height: 0; box-shadow: none; }
+.cam-mode.active { color: var(--accent-color); }
+.cam-mode:disabled { opacity: 0.4; }
+.cam-pro-tab { background: transparent; padding: 6px 4px; border-radius: 10px; min-height: 0; box-shadow: none; }
+.cam-pro-name { color: rgba(242, 242, 238, 0.7); font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+.cam-pro-name.active { color: var(--accent-color); }
+.cam-pro-value { color: #F2F2EE; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 600; }
+.cam-slider trough { background: rgba(255, 255, 255, 0.27); }
+.cam-slider trough highlight { background: var(--accent-bg-color); }
+.cam-slider slider { background: var(--accent-bg-color); }
+.cam-review-bar { background: rgba(0, 0, 0, 0.4); padding: 16px; }
+.cam-run-card { border-radius: 16px; background: #111114; }
+.cam-dark { background: #000000; }
+.cam-dark-line { color: rgba(255, 255, 255, 0.33); font-size: 12px; }
+.camera .outline-button { background: rgba(255, 255, 255, 0.12); color: #F2F2EE; border-color: transparent; }
+.camera .title-2 { color: #F2F2EE; }

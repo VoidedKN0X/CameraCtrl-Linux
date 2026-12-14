@@ -1,0 +1,6 @@
+#!/bin/sh
+# C++ compiler for the phone: clang++ aimed at Alpine aarch64 musl, using the sysroot (and its
+# libstdc++, whose target headers clang doesn't always find on its own).
+SR="${CHATCTRL_SYSROOT:-$HOME/.cache/chatctrl-linux/sysroot-aarch64}"
+V=$(ls "$SR/usr/include/c++" | sort -V | tail -1)
+exec clang++ --target=aarch64-alpine-linux-musl --sysroot="$SR" -fuse-ld=lld -isystem "$SR/usr/include/c++/$V/aarch64-alpine-linux-musl" "$@"

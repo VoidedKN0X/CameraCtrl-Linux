@@ -1,0 +1,56 @@
+[Desktop Entry]
+Type=Application
+Name=CameraCtrl
+GenericName=Camera
+GenericName[nl]=Camera
+GenericName[fr]=Appareil photo
+GenericName[de]=Kamera
+Comment=Private, offline camera with RAW (DNG) on every lens
+Comment[nl]=Privé, offline camera met RAW (DNG) op elke lens
+Comment[fr]=Appareil photo privé et hors ligne, avec RAW (DNG) sur chaque objectif
+Comment[de]=Private Offline-Kamera mit RAW (DNG) auf jedem Objektiv
+Exec=cameractrl
+Icon=com.vknxworks.CameraCtrl
+Terminal=false
+Categories=AudioVideo;Video;Recorder;Graphics;Photography;GTK;
+Keywords=Camera;Photo;Picture;Video;RAW;DNG;QR;Barcode;Scanner;Timelapse;Webcam;
+StartupNotify=true
+SingleMainWindow=true
+X-Purism-FormFactor=Workstation;Mobile;
+X-Phosh-UsesFeedback=true
+Actions=photo;video;scan;night;interval;
+
+[Desktop Action photo]
+Name=Take a photo
+Name[nl]=Een foto maken
+Name[fr]=Prendre une photo
+Name[de]=Ein Foto aufnehmen
+Exec=cameractrl --photo
+
+[Desktop Action video]
+Name=Record a video
+Name[nl]=Een video opnemen
+Name[fr]=Filmer une vidéo
+Name[de]=Ein Video aufnehmen
+Exec=cameractrl --video
+
+[Desktop Action scan]
+Name=Scan a code
+Name[nl]=Een code scannen
+Name[fr]=Scanner un code
+Name[de]=Einen Code scannen
+Exec=cameractrl --scan
+
+[Desktop Action night]
+Name=Night photo
+Name[nl]=Nachtfoto
+Name[fr]=Photo de nuit
+Name[de]=Nachtfoto
+Exec=cameractrl --night
+
+[Desktop Action interval]
+Name=Interval shooting
+Name[nl]=Intervalfotografie
+Name[fr]=Prise de vue à intervalles
+Name[de]=Intervallaufnahmen
+Exec=cameractrl --interval

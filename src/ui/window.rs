@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The window (MainActivity.kt, AppRoot.kt): no tabs, the camera fills the screen; the camera
+//! modes page, You and Settings open on top of it. Navigation, toasts and the app lock.
+
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::camera::controller::Mode;
+use crate::data::lock;
+
+/// How the window was opened.
+#[derive(Clone)]
+pub enum Launch {
+    /// The full app, in this mode.
+    Normal(Mode),
+    /// One photo for another app or a script, written to this file (CaptureActivity's
+    /// IMAGE_CAPTURE); [done] gets the file, or None when it was cancelled.
+    Photo(PathBuf, Rc<dyn Fn(Option<PathBuf>)>),
+}
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    launch: RefCell<Launch>,
+    camera: RefCell<Option<crate::ui::camera::CameraPage>>,
+    started: Cell<bool>,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+    static INHIBIT: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Keeps the phone from going idle or suspending (recording, an interval run).
+pub fn inhibit(on: bool) {
+    let Some(app) = crate::app::get() else { return };
+    INHIBIT.with(|i| {
+        if on && i.get() == 0 {
+            let w = Window::current().map(|w| w.0.win.clone().upcast::<gtk::Window>());
+            let cookie = app.inhibit(w.as_ref(), gtk::ApplicationInhibitFlags::IDLE | gtk::ApplicationInhibitFlags::SUSPEND, Some("CameraCtrl"));
+            i.set(cookie.max(1));
+        } else if !on && i.get() != 0 {
+            app.uninhibit(i.get());
+            i.set(0);
+        }
+    });
+}
+
+impl Window {
+    pub fn new(app: &adw::Application, launch: Launch) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let win = adw::ApplicationWindow::builder().application(app).title("CameraCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        win.add_css_class("camera-window");
+        win.connect_close_request(|_| {
+            lock::left_app();
+            if let Some(w) = Window::current() {
+                if let Some(c) = w.0.camera.borrow().as_ref() {
+                    c.window_closed();
+                }
+                if let Launch::Photo(_, done) = w.0.launch.borrow().clone() {
+                    done(None);
+                }
+            }
+            CURRENT.with(|c| c.replace(None));
+            glib::Propagation::Proceed
+        });
+        win.connect_is_active_notify(|w| {
+            let Some(me) = Window::current() else { return };
+            if !w.is_active() {
+                lock::left_app();
+                if let Some(c) = me.0.camera.borrow().as_ref() {
+                    c.set_active(false);
+                }
+            } else {
+                if lock::needs_unlock() {
+                    me.show_lock();
+                }
+                if let Some(c) = me.0.camera.borrow().as_ref() {
+                    c.set_active(true);
+                }
+            }
+        });
+        let this = Self(Rc::new(Inner { win, nav, toasts, launch: RefCell::new(launch), camera: RefCell::new(None), started: Cell::new(false) }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn toast(&self, t: &str) {
+        let toast = adw::Toast::new(&glib::markup_escape_text(t));
+        toast.set_timeout(4);
+        self.0.toasts.add_toast(toast);
+    }
+    pub fn launch(&self) -> Launch {
+        self.0.launch.borrow().clone()
+    }
+    pub fn camera(&self) -> Option<crate::ui::camera::CameraPage> {
+        self.0.camera.borrow().clone()
+    }
+
+    pub fn start(&self) {
+        if lock::needs_unlock() {
+            lock::lock();
+        }
+        self.show_main();
+        if lock::enabled() && lock::is_locked() {
+            self.show_lock();
+        }
+        self.0.started.set(true);
+    }
+
+    pub fn show_main(&self) {
+        let page = crate::ui::camera::CameraPage::new(self);
+        self.0.nav.replace(&[page.page()]);
+        self.0.camera.replace(Some(page.clone()));
+        page.set_active(!(lock::enabled() && lock::is_locked()));
+    }
+
+    /// Another mode asked for from outside (the desktop actions) while the window is open.
+    pub fn open_mode(&self, m: Mode) {
+        if let Some(home) = self.0.nav.find_page("camera") {
+            self.0.nav.pop_to_page(&home);
+        }
+        if let Some(c) = self.camera() {
+            c.set_mode(m);
+        }
+    }
+
+    pub fn show_lock(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+            return;
+        }
+        lock::lock();
+        // Nothing of the app shows while it's locked: sheets and dialogs close, the camera too.
+        let mut dialog = self.0.win.visible_dialog();
+        while let Some(d) = dialog {
+            d.force_close();
+            dialog = self.0.win.visible_dialog();
+        }
+        if let Some(c) = self.camera() {
+            c.set_active(false);
+        }
+        crate::ui::lock::lock_screen(self);
+    }
+
+    /// After unlocking.
+    pub fn unlocked(&self) {
+        if let Some(c) = self.camera() {
+            c.set_active(true);
+        }
+    }
+}
