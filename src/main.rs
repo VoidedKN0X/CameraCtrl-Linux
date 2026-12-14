@@ -102,7 +102,24 @@ fn main() -> glib::ExitCode {
         });
         app.add_action(&act);
     });
-    app.connect_shutdown(|_| {
+    // Ended from outside (a shutdown, a kill): quit cleanly, so the camera, the torch and the
+    // interval notification don't outlive CameraCtrl.
+    static TERM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    extern "C" fn on_term(_: libc::c_int) {
+        TERM.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    unsafe { libc::signal(libc::SIGTERM, on_term as *const () as libc::sighandler_t) };
+    glib::timeout_add_local(std::time::Duration::from_millis(300), || {
+        if TERM.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Some(a) = app::get() {
+                a.quit();
+            }
+            return glib::ControlFlow::Break;
+        }
+        glib::ControlFlow::Continue
+    });
+    app.connect_shutdown(|a| {
+        a.withdraw_notification("interval");
         camera::controller::close_all();
         camera::sensors::set_torch(false);
         data::paths::cleanup_test_dirs();

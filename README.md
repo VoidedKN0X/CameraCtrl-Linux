@@ -79,7 +79,7 @@ What its two back cameras offer through libcamera (the camera modes page shows i
 
 - **Lens 1 (Sony IMX896):** 4088 × 3072 JPEG, RAW10 DNG at 4096 × 3072, ISO 100–6400, autofocus,
   white-balance presets from the phone's tuning file
-- **Lens 2 (OmniVision OV13B10):** 4160 × 3120 JPEG, RAW10 DNG at 4208 × 3120, ISO 100–1550, autofocus;
+- **Lens 2 (OmniVision OV13B10):** 4200 × 3120 JPEG, RAW10 DNG at 4208 × 3120, ISO 100–1550, autofocus;
   it has no tuning file yet, so it uses libcamera's generic one (automatic white balance only)
 - Both run through libcamera's software ISP (the "simple" pipeline), which has no noise reduction: photos
   in low light are grainy. Night mode, which averages 6 or 8 frames, is the way around it, and the DNG
