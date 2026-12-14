@@ -101,7 +101,7 @@ pub fn nm_settings(ssid: &str, password: Option<&str>, security: Security, hidde
     Some(all.to_variant())
 }
 
-fn add_network(win: &Window, v: glib::Variant) {
+pub fn add_network(win: &Window, v: glib::Variant) {
     let w = win.clone();
     gio::bus_get(gio::BusType::System, gio::Cancellable::NONE, move |bus| {
         let Ok(bus) = bus else {

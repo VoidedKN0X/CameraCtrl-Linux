@@ -81,6 +81,7 @@ struct P {
     switch_since: Cell<i64>,
     last_shown: RefCell<Option<std::path::PathBuf>>,
     thumb: RefCell<Option<gdk::Texture>>,
+    keys_grabbed: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -309,6 +310,7 @@ impl CameraPage {
             switch_since: Cell::new(0),
             last_shown: RefCell::new(None),
             thumb: RefCell::new(None),
+            keys_grabbed: Cell::new(false),
         }));
         // Review buttons.
         {
@@ -393,6 +395,7 @@ impl CameraPage {
 
     pub fn window_closed(&self) {
         self.0.active.set(false);
+        self.0.keys_grabbed.set(false);
         self.0.ctl.close();
         for id in self.0.timers.borrow_mut().drain(..) {
             id.remove();
@@ -588,6 +591,12 @@ impl CameraPage {
             glib::Propagation::Proceed
         });
         self.0.win.widget().add_controller(keys);
+        let w = self.downgrade();
+        self.0.win.nav().connect_visible_page_notify(move |_| {
+            if let Some(me) = upgrade(&w) {
+                me.refresh_keys();
+            }
+        });
     }
 
     fn keys_on(&self) -> bool {
@@ -596,14 +605,18 @@ impl CameraPage {
     }
 
     fn refresh_keys(&self) {
-        let on = settings::load().volume_shutter && self.0.active.get();
+        let on = settings::load().volume_shutter && self.0.active.get() && self.0.win.nav().visible_page().and_then(|p| p.tag()).as_deref() == Some("camera");
         self.set_keys(on);
     }
 
     /// Asks Phosh to hand the volume keys to CameraCtrl while the viewfinder is open.
     fn set_keys(&self, on: bool) {
+        if self.0.keys_grabbed.get() == on || !self.0.win.widget().is_mapped() {
+            return;
+        }
         let Some(surface) = self.0.win.widget().surface() else { return };
         let Ok(top) = surface.downcast::<gdk::Toplevel>() else { return };
+        self.0.keys_grabbed.set(on);
         if on {
             top.inhibit_system_shortcuts(None::<&gdk::Event>);
         } else {
@@ -1696,6 +1709,14 @@ impl CameraPage {
                         crate::ui::scan_sheet::show(&me.0.win, &found, Rc::new(|| {}));
                     }
                     "page" => crate::ui::you::open_named(&me.0.win, arg),
+                    "pin" => crate::ui::lock::test_enter(arg),
+                    "addwifi" => {
+                        if let crate::scan::Content::Wifi { ssid, password, security, hidden, .. } = crate::scan::parse(arg) {
+                            if let Some(v) = crate::ui::scan_sheet::nm_settings(&ssid, password.as_deref(), security, hidden) {
+                                crate::ui::scan_sheet::add_network(&me.0.win, v);
+                            }
+                        }
+                    }
                     "layout" => {
                         fn dump(w: &gtk::Widget, depth: usize) {
                             if depth > 16 {

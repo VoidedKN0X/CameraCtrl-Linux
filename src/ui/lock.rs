@@ -54,6 +54,21 @@ impl Pad {
     }
 }
 
+thread_local! {
+    /// The PIN pad on screen, for test runs (CAMERACTRL_ACTIONS "pin:<digits>").
+    static SHOWN_PAD: RefCell<Option<(std::rc::Weak<Pad>, Rc<dyn Fn(String)>)>> = const { RefCell::new(None) };
+}
+
+/// Enters [pin] on the PIN pad that is showing (test runs only: CAMERACTRL_ACTIONS).
+pub fn test_enter(pin: &str) {
+    let found = SHOWN_PAD.with(|s| s.borrow().as_ref().and_then(|(w, f)| w.upgrade().map(|p| (p, f.clone()))));
+    if let Some((p, submit)) = found {
+        p.pin.replace(pin.to_string());
+        p.show_pin();
+        submit(pin.to_string());
+    }
+}
+
 /// The Ctrl lock layout: badge, "VKNXWORKS · CTRL", the title, PIN dots and a 3-column keypad.
 fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn()>>) -> Rc<Pad> {
     let root = vbox(14);
@@ -148,6 +163,7 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     });
     p.root.add_controller(keys);
     p.root.set_focusable(true);
+    SHOWN_PAD.with(|s| s.replace(Some((Rc::downgrade(&p), on_submit.clone()))));
     p.show_pin();
     // For checking on a device: CAMERACTRL_PIN=<pin> enters that PIN on every pad (twice for a
     // new PIN), the way a finger would.
