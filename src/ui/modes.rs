@@ -98,8 +98,7 @@ fn lens_group(l: &Lens, all: &[Lens]) -> adw::PreferencesGroup {
     let tiers = video_tiers(l);
     if !tiers.is_empty() {
         video.push(tiers);
-        let fps: Vec<&str> = if l.min_frame_us > 0 && l.min_frame_us <= 16_700 { vec!["24", "30", "60"] } else { vec!["24", "30"] };
-        video.push(format!("{} fps", fps.join("/")));
+        video.push(format!("{} fps", l.video_rates().iter().map(|r| r.to_string()).collect::<Vec<_>>().join("/")));
     }
     g.add(&info_row(t("Video"), &if video.is_empty() { t("Not offered").to_string() } else { video.join(" · ") }, "camera-video-symbolic"));
     let manual = if !l.manual {

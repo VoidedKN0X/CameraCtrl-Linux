@@ -193,11 +193,7 @@ fn choose_video(lens: &Lens, uhd: bool) -> (u32, u32) {
 
 /// A frame rate the lens can record (24 or 30; 60 where its frames can be that short).
 fn video_fps(lens: &Lens, want: u32) -> u32 {
-    match want {
-        60 if lens.min_frame_us > 0 && lens.min_frame_us <= 16_700 => 60,
-        24 => 24,
-        _ => 30,
-    }
+    if lens.video_rates().contains(&want) { want } else { 30 }
 }
 
 impl CameraPage {
@@ -1278,7 +1274,7 @@ impl CameraPage {
                     (r.0 as f64, r.1 as f64, m.iso as f64)
                 } else {
                     let r = lens.exposure_us.unwrap();
-                    (r.0 as f64, (r.1.min(30_000_000)) as f64, m.exposure_us as f64)
+                    (r.0 as f64, r.1 as f64, m.exposure_us as f64)
                 };
                 let scale = log_slider(lo, hi, value);
                 let set = set.clone();

@@ -136,6 +136,18 @@ impl Lens {
     pub fn min_focus(&self) -> f32 {
         if self.has_af { self.lens_max } else { 0.0 }
     }
+    /// Frame rates a video can be recorded at. libcamera's simple pipeline has no frame-rate
+    /// control that works (FrameDurationLimits is listed but ignored), so it gives the sensor's own.
+    pub fn video_rates(&self) -> Vec<u32> {
+        if self.pipeline == "simple" {
+            return vec![30];
+        }
+        let mut v = vec![24, 30];
+        if self.min_frame_us > 0 && self.min_frame_us <= 16_700 {
+            v.push(60);
+        }
+        v
+    }
     pub fn flash(&self) -> bool {
         self.location == 1 && crate::camera::sensors::flash_available()
     }
@@ -248,11 +260,11 @@ fn from_info(i: InfoJson, index: usize) -> Lens {
     let manual = c.contains_key("ExposureTime") && c.contains_key("AnalogueGain");
     let iso = c.get("AnalogueGain").map(|g| ((g[0].max(1.0) * 100.0).round() as i32, (g[1] * 100.0).round() as i32));
     let fd = c.get("FrameDurationLimits").copied();
-    let exposure_us = c.get("ExposureTime").map(|e| {
-        // The longest exposure is as long as the longest frame.
-        let max = fd.map(|f| f[1] as i64).unwrap_or(e[1] as i64).max(e[1] as i64);
-        (e[0].max(1.0) as i64, max)
-    });
+    // The exposure control's own range: libcamera's simple pipeline doesn't stretch frames for
+    // longer ones (FrameDurationLimits is listed but has no effect there).
+    // On it the exposure also stops at the frame time (30 fps), whatever the control's range says.
+    let simple = i.pipeline == "simple";
+    let exposure_us = c.get("ExposureTime").map(|e| (e[0].max(1.0) as i64, if simple { (e[1] as i64).min(33_333) } else { e[1] as i64 }));
     let ev = c.get("ExposureValue").map(|e| (e[0] as f32, e[1] as f32));
     let lens_max = c.get("LensPosition").map(|l| l[1] as f32).unwrap_or(0.0);
     let still = if i.still.0 > 0 { i.still } else { processed.iter().copied().max_by_key(|(w, h)| *w as u64 * *h as u64).unwrap_or((0, 0)) };

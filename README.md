@@ -87,8 +87,11 @@ What its two back cameras offer through libcamera (the camera modes page shows i
   size, so maximum resolution mode isn't offered; there's no zero shutter lag, Ultra HDR, stabilisation,
   10-bit video or 60 fps to use, and libcamera doesn't report focal lengths, so the lenses are numbered and
   close-up switching has nothing to compare (the camera modes page says so)
-- Video: 4K and 1080p at 24 or 30 fps, HEVC or H.264 on the phone's hardware encoder; the flash is the
-  white LED used as a torch
+- Video: 4K and 1080p at 30 fps (libcamera's simple pipeline has no working frame-rate control, so 24 and
+  60 fps fall back to 30, as the line under the viewfinder shows), HEVC or H.264 on the phone's hardware
+  encoder; the flash is the white LED used as a torch. Shutter speeds go up to the frame time, 1/30 s:
+  the pipeline doesn't stretch frames for longer exposures, so night mode's tripod setting gets its
+  light from more frames and ISO rather than longer ones
 
 ## Install
 

@@ -131,6 +131,9 @@ struct Shared {
     /// Make viewfinder copies (off while a full-size picture is being taken).
     show: std::sync::atomic::AtomicBool,
     factor: std::sync::atomic::AtomicU32,
+    /// The measured frame rate × 100 (from the sensor's timestamps), and the last timestamp.
+    fps: std::sync::atomic::AtomicU32,
+    last_ts: std::sync::atomic::AtomicI64,
     notify: async_channel::Sender<()>,
 }
 
@@ -149,6 +152,17 @@ struct Grab {
 fn handler(shared: Arc<Shared>) -> ffi::Handler {
     Box::new(move |f| {
         let m = &f.meta;
+        if m.timestamp_ns > 0 {
+            use std::sync::atomic::Ordering::Relaxed;
+            let prev = shared.last_ts.swap(m.timestamp_ns, Relaxed);
+            let d = m.timestamp_ns - prev;
+            if prev > 0 && d > 1_000_000 && d < 2_000_000_000 {
+                let now = 100.0 * 1e9 / d as f64;
+                let old = shared.fps.load(Relaxed) as f64;
+                let avg = if old <= 0.0 { now } else { old * 0.9 + now * 0.1 };
+                shared.fps.store(avg as u32, Relaxed);
+            }
+        }
         if m.have & ffi::HAVE_EXPOSURE != 0 {
             *shared.meta.lock().unwrap() = *m;
         }
@@ -232,6 +246,8 @@ impl Controller {
             record: Mutex::new(None),
             show: std::sync::atomic::AtomicBool::new(true),
             factor: std::sync::atomic::AtomicU32::new(1),
+            fps: std::sync::atomic::AtomicU32::new(0),
+            last_ts: std::sync::atomic::AtomicI64::new(0),
             notify: tx,
         });
         let session: SessionSlot = Arc::new(Mutex::new(None));
@@ -327,6 +343,16 @@ impl Controller {
                 }
             });
         }
+        // The line under the viewfinder in Video mode: the frame rate the camera really gives.
+        if self.0.setup.borrow().as_ref().map(|s| s.mode == Mode::Video).unwrap_or(false) {
+            let fps = (self.0.shared.fps.load(std::sync::atomic::Ordering::Relaxed) as f64 / 100.0).round() as u32;
+            if fps > 0 {
+                let text = format!("{fps} fps");
+                if self.0.state.borrow().video_extras != text {
+                    self.update(|s| s.video_extras = text);
+                }
+            }
+        }
         {
             let mut s = self.0.state.borrow_mut();
             if !s.ready && !s.busy {
@@ -413,6 +439,8 @@ impl Controller {
         let factor = (setup.size.0 as f32 / 1600.0).ceil().max(1.0) as u32;
         let factor = if setup.size.0 <= 1920 { 1 } else { factor };
         *self.0.shared.meta.lock().unwrap() = Meta::default();
+        self.0.shared.fps.store(0, std::sync::atomic::Ordering::Relaxed);
+        self.0.shared.last_ts.store(0, std::sync::atomic::Ordering::Relaxed);
         self.update(|s| {
             s.ready = false;
             s.error = None;
@@ -941,7 +969,9 @@ impl Controller {
         }
         let lens_cw = crate::camera::exif::degrees_for(self.0.state.borrow().orientation);
         let cw = lens_cw + sensors::device_rotation().unwrap_or(0);
-        let fps = if setup.fps > 0 { setup.fps } else { 30 };
+        // The rate the camera really gives (frames are stamped as they come in any case).
+        let measured = (self.0.shared.fps.load(std::sync::atomic::Ordering::Relaxed) as f64 / 100.0).round() as u32;
+        let fps = if (10..=120).contains(&measured) { measured } else if setup.fps > 0 { setup.fps } else { 30 };
         let path = crate::data::paths::unique(&crate::data::paths::videos_dir(), &crate::data::paths::new_name(false), ".mp4");
         match Recorder::video(&path, setup.size.0, setup.size.1, fps, hevc && crate::camera::recorder::hevc_available(), cw, true) {
             Ok(r) => {
