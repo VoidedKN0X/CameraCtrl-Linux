@@ -82,6 +82,8 @@ struct P {
     last_shown: RefCell<Option<std::path::PathBuf>>,
     thumb: RefCell<Option<gdk::Texture>>,
     keys_grabbed: Cell<bool>,
+    /// Over the whole page, for the easter egg.
+    egg_layer: gtk::Overlay,
 }
 
 #[derive(Clone)]
@@ -260,8 +262,10 @@ impl CameraPage {
         run_box.add_css_class("camera");
         stack.add_named(&run_box, Some("run"));
 
+        let egg_layer = gtk::Overlay::new();
+        egg_layer.set_child(Some(&stack));
         let tv = adw::ToolbarView::new();
-        tv.set_content(Some(&stack));
+        tv.set_content(Some(&egg_layer));
         tv.set_extend_content_to_top_edge(true);
         let page = adw::NavigationPage::builder().title("CameraCtrl").tag("camera").child(&tv).build();
 
@@ -311,6 +315,7 @@ impl CameraPage {
             last_shown: RefCell::new(None),
             thumb: RefCell::new(None),
             keys_grabbed: Cell::new(false),
+            egg_layer,
         }));
         // Review buttons.
         {
@@ -661,7 +666,7 @@ impl CameraPage {
                 self.0.aids_busy.set(true);
                 let w = self.downgrade();
                 rt::spawn_local(async move {
-                    let accent = [0xFB, 0x92, 0x3C];
+                    let accent = crate::theme::palette().accent_bytes();
                     let res = rt::thread(move || {
                         let (l, lw, lh) = frames::luma_small(&fr, 240);
                         let h = if hist_on { Some(frames::histogram(&l)) } else { None };
@@ -894,13 +899,16 @@ impl CameraPage {
     // ---------- Building ----------
 
     fn profile_button(&self) -> gtk::Widget {
-        let b = gtk::Button::builder().icon_name("avatar-default-symbolic").css_classes(["profile-button", "cam-profile"]).tooltip_text(t("You")).valign(gtk::Align::Center).build();
+        let b = gtk::Button::builder().icon_name("avatar-default-symbolic").css_classes(["profile-button"]).tooltip_text(t("You")).valign(gtk::Align::Center).build();
         let w = self.0.win.clone();
         b.connect_clicked(move |_| w.push(&crate::ui::you::page(&w)));
         let o = gtk::Overlay::new();
         o.set_child(Some(&b));
         if crate::data::lock::enabled() {
-            let badge = gtk::Box::builder().css_classes(["profile-badge"]).halign(gtk::Align::End).valign(gtk::Align::Start).can_target(false).build();
+            b.set_margin_end(3);
+            b.set_margin_bottom(3);
+            // CtrlAvatar's badge: bottom right, a little outside the picture, with an edge in the background tone.
+            let badge = gtk::Box::builder().css_classes(["profile-badge"]).halign(gtk::Align::End).valign(gtk::Align::End).can_target(false).build();
             o.add_overlay(&badge);
         }
         o.set_valign(gtk::Align::Center);
@@ -1180,21 +1188,58 @@ impl CameraPage {
         b.set_child(Some(&o));
         let w = self.downgrade();
         b.connect_clicked(move |_| {
-            let Some(me) = upgrade(&w) else { return };
-            // Easter egg: ten quick taps.
-            let now = now_ms();
-            {
-                let mut taps = me.0.taps.borrow_mut();
-                taps.retain(|t| now - *t < 700 * 10);
-                taps.push(now);
-                if taps.len() >= 10 && taps.windows(2).all(|p| p[1] - p[0] <= 700) {
-                    taps.clear();
-                    me.0.win.toast(t("Easy there, Spielberg 🎬"));
-                }
+            if let Some(me) = upgrade(&w) {
+                me.shoot();
             }
-            me.shoot();
         });
-        b.upcast()
+        // Easter egg: ten quick taps, each within 0.7 s of the last (secretTaps). Counted around the
+        // button, so taps still count while it waits for the last photo.
+        let wrap = gtk::Box::builder().halign(gtk::Align::Center).valign(gtk::Align::Center).build();
+        wrap.append(&b);
+        let taps = gtk::GestureClick::new();
+        taps.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let w = self.downgrade();
+        taps.connect_released(move |_, _, _, _| {
+            let Some(me) = upgrade(&w) else { return };
+            let now = now_ms();
+            let fire = {
+                let mut taps = me.0.taps.borrow_mut();
+                if taps.last().is_some_and(|l| now - *l > 700) {
+                    taps.clear();
+                }
+                taps.push(now);
+                let fire = taps.len() >= 10;
+                if fire {
+                    taps.clear();
+                }
+                fire
+            };
+            if fire {
+                me.easter_egg();
+            }
+        });
+        wrap.add_controller(taps);
+        wrap.upcast()
+    }
+
+    /// The easter egg (EasterEgg.kt, EggKind.Gold): a golden glow over the whole screen and the line in a
+    /// soft accent pill at the top, gone after 2.8 s. The photos are still taken as usual.
+    fn easter_egg(&self) {
+        let layer = vbox(0);
+        layer.add_css_class("egg-gold");
+        layer.set_can_target(false);
+        let note = gtk::Label::builder().label(t("Easy there, Spielberg 🎬")).css_classes(["egg-note"]).halign(gtk::Align::Center).valign(gtk::Align::Start).wrap(true).justify(gtk::Justification::Center).build();
+        layer.append(&note);
+        self.0.egg_layer.add_overlay(&layer);
+        crate::app::haptic("button-pressed");
+        // Still for 2.2 s, then a 0.5 s fade, then gone (also with animations turned off).
+        let o = self.0.egg_layer.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(2200), move || {
+            let target = adw::CallbackAnimationTarget::new(glib::clone!(#[weak] layer, move |v| layer.set_opacity(v)));
+            let fade = adw::TimedAnimation::new(&layer, 1.0, 0.0, 500, target);
+            fade.connect_done(move |_| o.remove_overlay(&layer));
+            fade.play();
+        });
     }
 
     fn build_panel(&self, s: &Settings, lens: &Lens) {
@@ -1709,6 +1754,7 @@ impl CameraPage {
                         crate::ui::scan_sheet::show(&me.0.win, &found, Rc::new(|| {}));
                     }
                     "page" => crate::ui::you::open_named(&me.0.win, arg),
+                    "egg" => me.easter_egg(),
                     "pin" => crate::ui::lock::test_enter(arg),
                     "addwifi" => {
                         if let crate::scan::Content::Wifi { ssid, password, security, hidden, .. } = crate::scan::parse(arg) {
@@ -1774,7 +1820,8 @@ impl CameraPage {
             let _ = cr.stroke();
             let level = tilt.abs() < 1.0;
             if level {
-                cr.set_source_rgb(0.984, 0.573, 0.235);
+                let a = crate::theme::palette().accent;
+                cr.set_source_rgb(a.0 as f64, a.1 as f64, a.2 as f64);
                 cr.set_line_width(4.0);
             } else {
                 cr.set_source_rgb(0.949, 0.949, 0.933);
@@ -1824,7 +1871,8 @@ impl CameraPage {
         cr.close_path();
         cr.set_source_rgba(0.949, 0.949, 0.933, 0.8);
         let _ = cr.fill();
-        cr.set_source_rgb(0.984, 0.573, 0.235);
+        let a = crate::theme::palette().accent;
+        cr.set_source_rgb(a.0 as f64, a.1 as f64, a.2 as f64);
         cr.set_line_width(3.0);
         if bins[0] > top / 8 {
             cr.move_to(1.0, 0.0);

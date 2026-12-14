@@ -297,7 +297,7 @@ fn forgot(win: &Window) {
             crate::data::settings::reset();
             let s = crate::data::settings::load();
             crate::theme::apply(&s.theme);
-            crate::theme::set_options(s.system_accent, s.reduce_transparency);
+            crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
             lock::unlocked();
             crate::events::emit(crate::events::Event::Settings);
             w2.show_main();
@@ -393,7 +393,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
     pad_cell.replace(Some(p.clone()));
     let page = adw::NavigationPage::builder().title(title).child(&{
         let tv = adw::ToolbarView::new();
-        tv.add_top_bar(&adw::HeaderBar::new());
+        tv.add_top_bar(&BackBar::new(title, None, None).hb);
         tv.set_content(Some(&scrolled(&p.root)));
         tv
     }).build();

@@ -65,8 +65,15 @@ Part of the Ctrl series by VKNXWorks.
 - **App lock** with its own PIN (stretched with 600,000 rounds of PBKDF2, the key kept in the keyring) and
   optional fingerprint unlock (fprintd), lock again after a time away, "Forgot PIN?" reset
 - **English, Dutch, French and German**, following the phone's language
-- **Ctrl look**, shared by every Ctrl app: an always-black viewfinder, dark (true black) and light pages,
-  CameraCtrl's orange accent (or the phone's), System, Light, Dark or Black theme
+- **Ctrl Tonal look**, as in CameraCtrl 0.11 for Android: an always-black viewfinder, and pages built from
+  deep tones of one colour family (soft light ones in light mode), with settings lists as solid rounded
+  blocks one tone above the background, icons in small tiles, accent switches that tick through feedbackd,
+  square back buttons and the system fonts only (the phone's monospace font for labels and numbers). Dark
+  and light follow Phosh's dark-style setting or your choice (System, Light, Dark, Black). **Colour from
+  wallpaper** (on by default) takes the tones from the phone's accent colour, otherwise from CameraCtrl's
+  orange; **Reduce transparency** is kept for settings files and the other Ctrl apps (CameraCtrl has no
+  see-through panels)
+- **A hidden easter egg**: tap the shutter ten times in quick succession (the photos are still taken)
 - **App-grid shortcuts:** long-press the icon for Take a photo, Record a video, Scan a code, Night photo and
   Interval shooting (also `cameractrl --photo|--video|--scan|--night|--interval`)
 
@@ -126,6 +133,7 @@ PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the ph
 cargo test                                       # the unit tests (DNG, EXIF, night merge, bracketing, codes, …)
 python3 -I scripts/i18n.py table . <android-res> # the translation tables from the Android app's strings
 sh scripts/gresource.sh                          # the resource list after adding an icon
+python3 -I scripts/make-icon.py <android-res>/ data/icons/com.vknxworks.CameraCtrl.png night  # the app icon
 ```
 
 `LIBCAMERA_REPO=<apk repository> scripts/make-sysroot.sh` takes libcamera's headers from another repository
@@ -136,10 +144,11 @@ For checking on a device: `cameractrl --probe` lists the cameras and checks each
 is shown or saved). `CAMERACTRL_TEST=1` runs with its own app id, keyring items and folders (a temporary
 folder, or `CAMERACTRL_TEST_DIR=<dir>`), so it never meets the real CameraCtrl, its settings or your photos;
 it records a test tone instead of the microphone. `CAMERACTRL_TEST_SOURCE=videotestsrc` replaces the
-cameras with GStreamer test patterns (with a matching RAW stream). `CAMERACTRL_PAGE=you|modes|settings|
+cameras with GStreamer test patterns (with a matching RAW stream) and two made-up lenses, without asking
+libcamera. `CAMERACTRL_PAGE=you|modes|settings|
 settings:<0..1>|lockon|lockoff|import:<file>` opens a screen, `CAMERACTRL_ACTIONS="2:shoot,5:mode:video,…"`
 runs actions after that many seconds (shoot, mode:<m>, pro, tab:<t>, lens:<n>, manual:<iso>/<µs>,
-focus:<v>, wb:<preset>, zoom:<v>, torch:on|off, use, retake, stop, scan:<text>, page:<p>, close, quit),
+focus:<v>, wb:<preset>, zoom:<v>, torch:on|off, use, retake, stop, scan:<text>, page:<p>, egg, close, quit),
 and `CAMERACTRL_DEBUG=1` prints frame rates, exposure and capture timings.
 
 ## Licence
@@ -165,6 +174,8 @@ NetworkManager, which asks for authorisation itself. **The share sheet**: Phosh 
 code's text in an app you pick. **Tap to focus on a spot**: libcamera's software ISP focuses on the middle
 of the picture, so a tap starts a focus scan there. **The phone's screen lock for "Forgot PIN?"**: there is
 no API for apps to ask for it; with a fingerprint set up, it's asked for instead. **Per-app language** is an
-Android setting; CameraCtrl follows the phone's language. **The bundled JetBrains Mono font** isn't bundled
-(to keep the app small): it's used when installed, otherwise the phone's monospace font. **The colour from
-the wallpaper** is the phone's accent colour (libadwaita's).
+Android setting; CameraCtrl follows the phone's language. **The colour from the wallpaper** is the phone's
+accent colour (libadwaita's): Phosh has no Material You palette, so every tone is worked out from that one
+colour, as CameraCtrl for Android does from its own orange. **The app icon** is the Android one on its dark
+tile: a desktop icon can't switch between the light and dark tile with the theme, and Phosh has no themed
+(monochrome) icons.

@@ -323,14 +323,17 @@ fn test_lenses() -> Vec<Lens> {
 
 static LENSES: OnceLock<Vec<Lens>> = OnceLock::new();
 
-/// Every lens, read once (libcamera's camera list). On a computer without libcamera, with the
-/// test source, two made-up lenses.
+/// Every lens, read once (libcamera's camera list). With the test source, two made-up lenses:
+/// libcamera isn't asked at all, so a test never touches the phone's cameras.
 pub fn lenses() -> Vec<Lens> {
     LENSES
         .get_or_init(|| {
+            if test_source() {
+                return test_lenses();
+            }
             let list: Vec<InfoJson> = ffi::info_json().and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
             let lenses: Vec<Lens> = list.into_iter().enumerate().map(|(i, j)| from_info(j, i)).collect();
-            if lenses.is_empty() && test_source() { test_lenses() } else { lenses }
+            lenses
         })
         .clone()
 }

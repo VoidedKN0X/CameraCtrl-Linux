@@ -13,4 +13,4 @@ export PKG_CONFIG_LIBDIR="$SR/usr/lib/pkgconfig:$SR/usr/share/pkgconfig"
 export CC_aarch64_unknown_linux_musl="$PWD/scripts/aarch64-cc"
 export CXX_aarch64_unknown_linux_musl="$PWD/scripts/aarch64-cxx"
 export AR_aarch64_unknown_linux_musl=llvm-ar
-exec nice -n 10 cargo build -j 8 --target aarch64-unknown-linux-musl "$@"
+exec nice -n 10 cargo build -j 6 --target aarch64-unknown-linux-musl "$@"

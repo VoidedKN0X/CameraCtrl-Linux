@@ -58,8 +58,10 @@ pub struct Settings {
     pub close_up_switch: bool,
     /// System, Light, Dark or Black.
     pub theme: String,
-    /// "Colour from wallpaper": the phone's accent instead of CameraCtrl's orange.
-    pub system_accent: bool,
+    /// "Colour from wallpaper" (on by default since Ctrl Island): the tones come from the phone's
+    /// accent colour instead of CameraCtrl's orange. A new key, so the old switch (off by default
+    /// before) doesn't carry over.
+    pub wallpaper_colour: bool,
     pub reduce_transparency: bool,
 }
 
@@ -95,7 +97,7 @@ impl Default for Settings {
             ultra_hdr: false,
             close_up_switch: true,
             theme: "system".into(),
-            system_accent: false,
+            wallpaper_colour: true,
             reduce_transparency: false,
         }
     }
