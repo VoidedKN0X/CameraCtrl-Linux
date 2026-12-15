@@ -64,7 +64,7 @@ impl Window {
         win.connect_close_request(|_| {
             lock::left_app();
             if let Some(w) = Window::current() {
-                if let Some(c) = w.0.camera.borrow().as_ref() {
+                if let Some(c) = w.camera() {
                     c.window_closed();
                 }
                 if let Launch::Photo(_, done) = w.0.launch.borrow().clone() {
@@ -78,14 +78,16 @@ impl Window {
             let Some(me) = Window::current() else { return };
             if !w.is_active() {
                 lock::left_app();
-                if let Some(c) = me.0.camera.borrow().as_ref() {
+                // Cloned out first: set_active closes the camera and must not run inside a borrow.
+                if let Some(c) = me.camera() {
                     c.set_active(false);
                 }
             } else {
                 if lock::needs_unlock() {
                     me.show_lock();
                 }
-                if let Some(c) = me.0.camera.borrow().as_ref() {
+                // Only with the viewfinder on screen (not under Settings or You).
+                if let Some(c) = me.camera().filter(|_| me.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("camera")) {
                     c.set_active(true);
                 }
             }

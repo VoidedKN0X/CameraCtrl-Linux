@@ -597,9 +597,17 @@ impl CameraPage {
         });
         self.0.win.widget().add_controller(keys);
         let w = self.downgrade();
-        self.0.win.nav().connect_visible_page_notify(move |_| {
+        // Like Android, where Settings and You replace the camera screen: the camera closes while
+        // another page covers the viewfinder (no frames nobody sees), and opens again on return.
+        self.0.win.nav().connect_visible_page_notify(move |nav| {
             if let Some(me) = upgrade(&w) {
-                me.refresh_keys();
+                let on_camera = nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("camera");
+                let can = me.0.win.widget().is_active() && !(crate::data::lock::enabled() && crate::data::lock::is_locked());
+                if on_camera != me.0.active.get() && (!on_camera || can) {
+                    me.set_active(on_camera);
+                } else {
+                    me.refresh_keys();
+                }
             }
         });
     }
