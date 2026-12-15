@@ -96,5 +96,5 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar.hb.set_title_widget(Some(&ctrl_label(t("Profile"))));
     tv.add_top_bar(&bar.hb);
     tv.set_content(Some(&scrolled(&col)));
-    adw::NavigationPage::builder().title(t("You")).tag("you").child(&tv).build()
+    adw::NavigationPage::builder().title(t("You")).child(&tv).build()
 }

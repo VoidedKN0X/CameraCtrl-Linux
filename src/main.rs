@@ -133,6 +133,8 @@ fn main() -> glib::ExitCode {
     let app = adw::Application::builder().application_id(app::app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         app::set(app);
+        #[cfg(feature = "testhooks")]
+        ui::soak::font("CAMERACTRL_TEST_FONT");
         events::init();
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/CameraCtrl/icons");
@@ -244,6 +246,27 @@ fn activate(app: &adw::Application, mode: Option<Mode>, launch: Option<Launch>) 
         unsafe { std::env::remove_var("CAMERACTRL_PAGE") };
         let w2 = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || ui::you::open_named(&w2, &p));
+    }
+    // CAMERACTRL_TEST_SOAK=<secs> (test builds): every few seconds the next mode or screen, round and
+    // round, for long runs (soak.rs).
+    #[cfg(feature = "testhooks")]
+    {
+        let steps = ["photo", "you", "night", "settings", "video", "modes", "interval", "scan"]
+            .into_iter()
+            .map(|t| {
+                let w2 = w.clone();
+                let f: std::rc::Rc<dyn Fn()> = std::rc::Rc::new(move || match t {
+                    "photo" => w2.open_mode(Mode::Photo),
+                    "night" => w2.open_mode(Mode::Night),
+                    "video" => w2.open_mode(Mode::Video),
+                    "interval" => w2.open_mode(Mode::Interval),
+                    "scan" => w2.open_mode(Mode::Scan),
+                    _ => ui::you::open_named(&w2, t),
+                });
+                (t, f)
+            })
+            .collect();
+        ui::soak::start(w.widget(), "CAMERACTRL_TEST_SOAK", "CAMERACTRL_TEST_FONT", steps);
     }
     if let Ok(a) = crate::test_env("CAMERACTRL_ACTIONS") {
         // Once per run of the app.

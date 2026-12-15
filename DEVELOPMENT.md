@@ -36,3 +36,12 @@ settings:<0..1>|lockon|lockoff|import:<file>` opens a screen, `CAMERACTRL_ACTION
 runs actions after that many seconds (shoot, mode:<m>, pro, tab:<t>, lens:<n>, manual:<iso>/<µs>,
 focus:<v>, wb:<preset>, zoom:<v>, torch:on|off, use, retake, stop, scan:<text>, page:<p>, egg, close, quit),
 and `CAMERACTRL_DEBUG=1` prints frame rates, exposure and capture timings.
+
+### Long runs and large text (test builds)
+
+`CAMERACTRL_TEST_SOAK=5` goes back to the first screen and opens the next tab or screen every 5 s, round and
+round (`CAMERACTRL_TEST_SOAK_ONLY=a,b` only those steps; `blank` is a plain page to compare with), to watch
+memory, threads and file descriptors over 10 minutes. `CAMERACTRL_TEST_FONT=1.25` or `CTRL_FONT_SCALE=1.25`
+scales text like the system's text size and prints `TEST overflow` lines for anything wider than the
+window. `CTRL_TEST_RELEASE=1` reports whether closed screens are freed (release.rs; `=0` keeps their
+handlers).

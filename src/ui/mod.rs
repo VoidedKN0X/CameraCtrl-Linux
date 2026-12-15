@@ -9,3 +9,6 @@ pub mod viewfinder;
 pub mod widgets;
 pub mod window;
 pub mod you;
+pub mod release;
+#[cfg(feature = "testhooks")]
+pub mod soak;

@@ -73,6 +73,9 @@ struct P {
     review: RefCell<Option<Vec<u8>>>,
     taps: RefCell<Vec<i64>>,
     timers: RefCell<Vec<glib::SourceId>>,
+    /// The few-times-a-second tick, only while the viewfinder is on (no wake-ups behind Settings,
+    /// You or a hidden window).
+    ticker: RefCell<Option<glib::SourceId>>,
     aids_busy: Cell<bool>,
     zoom_start: Cell<f32>,
     closeup: RefCell<Option<CloseUpState>>,
@@ -306,6 +309,7 @@ impl CameraPage {
             review: RefCell::new(None),
             taps: RefCell::new(vec![]),
             timers: RefCell::new(vec![]),
+            ticker: RefCell::new(None),
             aids_busy: Cell::new(false),
             zoom_start: Cell::new(1.0),
             closeup: RefCell::new(None),
@@ -388,6 +392,7 @@ impl CameraPage {
     /// The camera opens while the viewfinder is on screen and closes when you leave the app.
     pub fn set_active(&self, on: bool) {
         self.0.active.set(on);
+        self.run_ticker(on);
         if on && !crate::interval::run_active() && self.0.stack.visible_child_name().as_deref() != Some("review") {
             self.open();
         } else if !on {
@@ -398,8 +403,29 @@ impl CameraPage {
         self.refresh_keys();
     }
 
+    /// Starts or stops the tick (see `ticker`).
+    fn run_ticker(&self, on: bool) {
+        if !on {
+            if let Some(id) = self.0.ticker.take() {
+                id.remove();
+            }
+            return;
+        }
+        if self.0.ticker.borrow().is_some() {
+            return;
+        }
+        let w = self.downgrade();
+        let id = glib::timeout_add_local(std::time::Duration::from_millis(150), move || {
+            let Some(me) = upgrade(&w) else { return glib::ControlFlow::Break };
+            me.tick();
+            glib::ControlFlow::Continue
+        });
+        self.0.ticker.replace(Some(id));
+    }
+
     pub fn window_closed(&self) {
         self.0.active.set(false);
+        self.run_ticker(false);
         self.0.keys_grabbed.set(false);
         self.0.ctl.close();
         for id in self.0.timers.borrow_mut().drain(..) {
@@ -574,14 +600,11 @@ impl CameraPage {
             }
         });
 
-        // A few times a second: histogram, peaking, level, close-ups, the recording clock.
-        let w = self.downgrade();
-        let id = glib::timeout_add_local(std::time::Duration::from_millis(150), move || {
-            let Some(me) = upgrade(&w) else { return glib::ControlFlow::Break };
-            me.tick();
-            glib::ControlFlow::Continue
-        });
-        self.0.timers.borrow_mut().push(id);
+        // A few times a second while the viewfinder is on: histogram, peaking, level, close-ups,
+        // the recording clock (run_ticker, from set_active).
+        if self.0.active.get() {
+            self.run_ticker(true);
+        }
 
         // Volume keys take photos.
         let keys = gtk::EventControllerKey::new();
@@ -1476,10 +1499,17 @@ impl CameraPage {
         let busy = self.0.ctl.state().busy;
         for (name, p) in [("HANDHELD", night::Preset::Handheld), ("TRIPOD", night::Preset::Tripod)] {
             let label = if p == night::Preset::Tripod { f("TRIPOD · {n} FRAMES", &[("n", &p.frames())]) } else { f("HANDHELD · {n} FRAMES", &[("n", &p.frames())]) };
-            row.append(&pill(&label, s.night_preset == name, !busy, move || {
+            let b = pill(&label, s.night_preset == name, !busy, move || {
                 settings::update(|s| s.night_preset = name.into());
                 events::emit(Event::Settings);
-            }));
+            });
+            // Their text wraps when the two don't fit side by side ("À MAIN LEVÉE · 6 IMAGES" next
+            // to "TRÉPIED · 8 IMAGES" at a larger text size was wider than the phone).
+            if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+                l.set_wrap(true);
+                l.set_justify(gtk::Justification::Center);
+            }
+            row.append(&b);
         }
         b.append(&row);
         let p = night::Preset::from_name(&s.night_preset);

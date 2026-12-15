@@ -60,6 +60,8 @@ impl Window {
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
         let win = adw::ApplicationWindow::builder().application(app).title("CameraCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        // Closed screens and dialogs are freed (release.rs).
+        crate::ui::release::watch(&win, &nav);
         win.add_css_class("camera-window");
         win.connect_close_request(|_| {
             lock::left_app();

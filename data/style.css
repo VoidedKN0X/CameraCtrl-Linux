@@ -3,13 +3,13 @@
 /* Shapes: cards and grouped lists 28 (Island), hero 30, controls 14, fields 16, dialogs 30. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.chip):not(.key):not(.pkey) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.chip):not(.key):not(.pkey):not(.accent-button):not(.cam-icon):not(.cam-lens):not(.cam-macro):not(.cam-mode):not(.cam-pill):not(.cam-pro-tab):not(.cam-round):not(.cam-shutter):not(.outline-button):not(.pin-key):not(.profile-button) { border-radius: 14px; }
 entry, .entry { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 .accent-text, .accent-text label { color: var(--accent-color); }
 /* Settings groups (Group): the label 16 in from the card's edge, the footer too. */
 preferencesgroup.ctrl-group > box > box.header { margin-left: 16px; margin-right: 16px; }
-preferencesgroup.ctrl-group > box > box.header label { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+preferencesgroup.ctrl-group > box > box.header label { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
 preferencesgroup > box > label.caption, preferencesgroup > box > box > label.caption { margin-left: 16px; }
 /* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, in the text colour). */
 image.row-tile { min-width: 36px; min-height: 36px; border-radius: 12px; background: var(--ctrl-raised); -gtk-icon-size: 18px; color: var(--window-fg-color); margin-right: 2px; }
@@ -28,8 +28,8 @@ progressbar > trough { background: var(--ctrl-track); }
 progressbar > trough > progress { background: var(--accent-bg-color); }
 
 /* Section labels (CtrlType.Label): the system monospace font, 11, upper case. */
-.ctrl-label { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
-.mono { font-family: monospace; font-size: 12px; }
+.ctrl-label { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+.mono { font-family: monospace; font-size: 9pt; }
 /* The profile picture (CtrlAvatar): 44, corners 14, the card tone with an edge; the badge while the app lock is on. */
 .profile-button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); color: var(--window-fg-color); }
 .profile-badge { min-width: 6px; min-height: 6px; border-radius: 4px; background: var(--accent-bg-color); border: 2px solid var(--window-bg-color); }
@@ -41,13 +41,13 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .message-tile { min-width: 72px; min-height: 72px; border-radius: 24px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
 .avatar-tile { border-radius: 22px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 68px; min-height: 68px; }
 /* The phone's name on the profile page (headlineSmall). */
-.you-name { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
-.footer-badges { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.3px; color: var(--ctrl-muted); }
+.you-name { font-size: 18pt; font-weight: 700; letter-spacing: -0.5px; }
+.footer-badges { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.3px; color: var(--ctrl-muted); }
 /* The app lock */
 .lock-badge { border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); min-width: 72px; min-height: 72px; }
-.brand { font-family: monospace; font-weight: 400; font-size: 11px; letter-spacing: 1.7px; color: var(--ctrl-muted); }
-.pin-dots { font-size: 28px; letter-spacing: 8px; color: var(--window-fg-color); }
-.pin-key { min-width: 72px; min-height: 56px; font-size: 22px; border-radius: 999px; }
+.brand { font-family: monospace; font-weight: 400; font-size: 8.25pt; letter-spacing: 1.7px; color: var(--ctrl-muted); }
+.pin-dots { font-size: 21pt; letter-spacing: 8px; color: var(--window-fg-color); }
+.pin-key { min-width: 72px; min-height: 56px; font-size: 16.5pt; border-radius: 999px; }
 
 /* Sub screen top bars (ScreenTopBar): a 44 square back button with a thin edge, the title on the left
    (titleLarge: 18, semibold), a mono subtitle under it. */
@@ -56,8 +56,8 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
-.back-title { font-size: 18px; font-weight: 600; }
-.back-sub { font-family: monospace; font-size: 12px; color: var(--ctrl-muted); }
+.back-title { font-size: 13.5pt; font-weight: 600; }
+.back-sub { font-family: monospace; font-size: 9pt; color: var(--ctrl-muted); }
 
 /* The camera: always black, with light text and controls (Ink #F2F2EE), whatever the theme. */
 .camera { background: #000000; color: #F2F2EE; }
@@ -65,19 +65,19 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .cam-top { padding: 8px 12px; }
 .cam-ink { color: #F2F2EE; }
 .cam-dim { color: rgba(242, 242, 238, 0.7); }
-.cam-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; font-weight: 700; font-size: 12px; padding: 8px 12px; min-height: 0; min-width: 0; box-shadow: none; }
+.cam-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; font-weight: 700; font-size: 9pt; padding: 8px 12px; min-height: 0; min-width: 0; box-shadow: none; }
 .cam-pill.active { background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .cam-pill:disabled { opacity: 0.5; }
 .cam-icon { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: transparent; color: #F2F2EE; box-shadow: none; }
 .cam-icon.active { color: var(--accent-color); }
-.cam-badge { font-size: 9px; font-weight: 700; color: #F2F2EE; margin: 0 -7px -5px 0; }
-.cam-tag { border-radius: 8px; padding: 4px 10px; color: #F2F2EE; font-family: monospace; font-size: 12px; font-weight: 600; }
+.cam-badge { font-size: 6.75pt; font-weight: 700; color: #F2F2EE; margin: 0 -7px -5px 0; }
+.cam-tag { border-radius: 8px; padding: 4px 10px; color: #F2F2EE; font-family: monospace; font-size: 9pt; font-weight: 600; }
 .cam-tag-scrim { background: rgba(0, 0, 0, 0.4); }
 .cam-tag-accent { background: alpha(var(--accent-bg-color), 0.85); }
 .cam-tag-error, .cam-tag-rec { background: rgba(179, 38, 30, 0.8); }
-.cam-macro { border-radius: 8px; padding: 6px 12px; min-height: 0; background: alpha(var(--accent-bg-color), 0.9); color: var(--accent-fg-color); font-family: monospace; font-size: 12px; font-weight: 700; }
-.cam-countdown { font-size: 88px; font-weight: 600; color: #F2F2EE; }
-.cam-lens { min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.13); color: #F2F2EE; font-family: monospace; font-size: 12px; font-weight: 700; box-shadow: none; }
+.cam-macro { border-radius: 8px; padding: 6px 12px; min-height: 0; background: alpha(var(--accent-bg-color), 0.9); color: var(--accent-fg-color); font-family: monospace; font-size: 9pt; font-weight: 700; }
+.cam-countdown { font-size: 66pt; font-weight: 600; color: #F2F2EE; }
+.cam-lens { min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.13); color: #F2F2EE; font-family: monospace; font-size: 9pt; font-weight: 700; box-shadow: none; }
 .cam-lens.active { background: rgba(255, 255, 255, 0.33); color: var(--accent-color); }
 .cam-round { border-radius: 999px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; padding: 0; min-width: 52px; min-height: 52px; box-shadow: none; }
 .cam-round:disabled { opacity: 0.4; }
@@ -87,20 +87,20 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .cam-shutter:disabled { opacity: 0.5; }
 .cam-shutter-icon { color: #000000; }
 .cam-shutter-icon-light { color: #F2F2EE; }
-.cam-mode { background: transparent; color: rgba(242, 242, 238, 0.7); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; border-radius: 10px; padding: 10px 16px; min-height: 0; box-shadow: none; }
+.cam-mode { background: transparent; color: rgba(242, 242, 238, 0.7); font-weight: 700; font-size: 9.75pt; letter-spacing: 0.5px; border-radius: 10px; padding: 10px 16px; min-height: 0; box-shadow: none; }
 .cam-mode.active { color: var(--accent-color); }
 .cam-mode:disabled { opacity: 0.4; }
 .cam-pro-tab { background: transparent; padding: 6px 4px; border-radius: 10px; min-height: 0; box-shadow: none; }
-.cam-pro-name { color: rgba(242, 242, 238, 0.7); font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+.cam-pro-name { color: rgba(242, 242, 238, 0.7); font-size: 8.25pt; font-weight: 700; letter-spacing: 0.5px; }
 .cam-pro-name.active { color: var(--accent-color); }
-.cam-pro-value { color: #F2F2EE; font-family: monospace; font-size: 12px; font-weight: 600; }
+.cam-pro-value { color: #F2F2EE; font-family: monospace; font-size: 9pt; font-weight: 600; }
 .cam-slider trough { background: rgba(255, 255, 255, 0.27); }
 .cam-slider trough highlight { background: var(--accent-bg-color); }
 .cam-slider slider { background: var(--accent-bg-color); }
 .cam-review-bar { background: rgba(0, 0, 0, 0.4); padding: 16px; }
 .cam-run-card { border-radius: 16px; background: #111114; }
 .cam-dark { background: #000000; }
-.cam-dark-line { color: rgba(255, 255, 255, 0.33); font-size: 12px; }
+.cam-dark-line { color: rgba(255, 255, 255, 0.33); font-size: 9pt; }
 .camera .outline-button { background: rgba(255, 255, 255, 0.12); color: #F2F2EE; border-color: transparent; }
 .camera .title-2 { color: #F2F2EE; }
 
@@ -108,4 +108,4 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
    text in a soft accent pill that pops in (EasterEgg.kt, EggKind.Gold); the fade out is in camera.rs. */
 @keyframes egg-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.08); } 70% { transform: scale(0.97); } 100% { transform: scale(1); } }
 .egg-gold { background: radial-gradient(circle farthest-side, rgba(255, 213, 79, 0.4), rgba(255, 213, 79, 0) 100%); }
-.egg-note { margin: 18px 24px 0 24px; padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-size: 16px; font-weight: 600; animation: egg-pop 600ms ease-out; }
+.egg-note { margin: 18px 24px 0 24px; padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-size: 12pt; font-weight: 600; animation: egg-pop 600ms ease-out; }
