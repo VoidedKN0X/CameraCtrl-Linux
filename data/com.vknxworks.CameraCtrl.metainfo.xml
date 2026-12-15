@@ -47,6 +47,20 @@
     <control>pointing</control>
     <internet>offline-only</internet>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CameraCtrl-Linux/main/data/screenshots/1-photo.png</image>
+      <caption>Photo mode with RAW + JPEG, timer, grid, flash and torch</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CameraCtrl-Linux/main/data/screenshots/2-pro-controls.png</image>
+      <caption>Pro controls: ISO, shutter, focus, white balance and exposure</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CameraCtrl-Linux/main/data/screenshots/3-settings.png</image>
+      <caption>Settings</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0.4" date="2026-12-15">

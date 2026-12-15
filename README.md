@@ -11,6 +11,14 @@ location access, so nothing leaves your phone and no photo ever carries your pos
 
 Part of the Ctrl series by VKNXWorks.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-photo.png" width="200" alt="Photo mode with RAW + JPEG, timer, grid, flash and torch">
+  <img src="data/screenshots/2-pro-controls.png" width="200" alt="Pro controls: ISO, shutter, focus, white balance and exposure">
+  <img src="data/screenshots/3-settings.png" width="200" alt="Settings">
+</p>
+
 ## Features
 
 - **RAW from the sensor:** saves DNG files with the sensor's own Bayer data, before any processing, with
