@@ -31,7 +31,7 @@ is shown or saved). `CAMERACTRL_TEST=1` runs with its own app id, keyring items 
 folder, or `CAMERACTRL_TEST_DIR=<dir>`), so it never meets the real CameraCtrl, its settings or your photos;
 it records a test tone instead of the microphone. `CAMERACTRL_TEST_SOURCE=videotestsrc` replaces the
 cameras with GStreamer test patterns (with a matching RAW stream) and two made-up lenses, without asking
-libcamera. `CAMERACTRL_PAGE=you|modes|settings|
+libcamera; `CAMERACTRL_TEST_SOURCE=<picture file>` shows that picture instead of the patterns (screenshots). `CAMERACTRL_PAGE=you|modes|settings|
 settings:<0..1>|lockon|lockoff|import:<file>` opens a screen, `CAMERACTRL_ACTIONS="2:shoot,5:mode:video,…"`
 runs actions after that many seconds (shoot, mode:<m>, pro, tab:<t>, lens:<n>, manual:<iso>/<µs>,
 focus:<v>, wb:<preset>, zoom:<v>, torch:on|off, use, retake, stop, scan:<text>, page:<p>, egg, close, quit),

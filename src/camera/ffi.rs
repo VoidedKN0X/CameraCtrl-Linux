@@ -249,7 +249,13 @@ fn open_test(id: &str, width: u32, height: u32, raw: bool, initial: &Controls, m
     let pattern = if lens.index == 0 { "smpte" } else { "ball" };
     // Big frames come slowly (as stills would); the viewfinder runs at 30 fps.
     let fps = if (w as u64) * (h as u64) > 4_000_000 { 5 } else { 30 };
-    let desc = format!("videotestsrc pattern={pattern} is-live=true ! video/x-raw,format=RGBx,width={w},height={h},framerate={fps}/1 ! appsink name=sink max-buffers=2 drop=true sync=false");
+    // CAMERACTRL_TEST_SOURCE=<picture file>: that (made-up) picture instead of the pattern, for screenshots.
+    let still = crate::test_env("CAMERACTRL_TEST_SOURCE").ok().filter(|p| std::path::Path::new(p).is_file());
+    let src = match &still {
+        Some(p) => format!("filesrc location=\"{}\" ! decodebin ! videoconvert ! videoscale ! imagefreeze is-live=true", p.replace('"', "")),
+        None => format!("videotestsrc pattern={pattern} is-live=true"),
+    };
+    let desc = format!("{src} ! videoconvert ! video/x-raw,format=RGBx,width={w},height={h},framerate={fps}/1 ! appsink name=sink max-buffers=2 drop=true sync=false");
     let pipe = gst::parse::launch(&desc).map_err(|e| e.to_string())?.downcast::<gst::Pipeline>().map_err(|_| "pipeline")?;
     let sink = pipe.by_name("sink").ok_or("sink")?.downcast::<gst_app::AppSink>().map_err(|_| "appsink")?;
     let mut st = Controls { ae: 1, awb: 1, af_mode: 2, lens: 0.0, gain: 1.0, exposure_us: 10_000, colour_gains: [2.0, 1.8], ..Default::default() };
