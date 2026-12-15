@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/CameraCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/cameractrl "$R/"
-cp data/com.vknxworks.CameraCtrl.desktop data/icons/com.vknxworks.CameraCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.CameraCtrl.desktop data/com.vknxworks.CameraCtrl.metainfo.xml data/icons/com.vknxworks.CameraCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs CameraCtrl for the current user (no root). Run on the phone:  sh install.sh
