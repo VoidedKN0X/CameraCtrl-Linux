@@ -102,6 +102,16 @@ What its two back cameras offer through libcamera (the camera modes page shows i
 
 ## Install
 
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add camctrl
+```
+
+The package is called `camctrl` because Alpine already has a different app called `cameractrl`. It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
 On the phone (postmarketOS / Alpine edge, aarch64), the packages it uses (most come with Phosh):
 
 ```sh
