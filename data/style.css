@@ -65,10 +65,13 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .cam-top { padding: 8px 12px; }
 .cam-ink { color: #F2F2EE; }
 .cam-dim { color: rgba(242, 242, 238, 0.7); }
-.cam-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; font-weight: 700; font-size: 9pt; padding: 8px 12px; min-height: 0; min-width: 0; box-shadow: none; }
+.cam-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.2); color: #F2F2EE; font-weight: 700; font-size: 9pt; padding: 8px 10px; min-height: 0; min-width: 0; box-shadow: none; }
+/* Pills that continue past the edge fade into the bar (the camera screen is always black). */
+.cam-pills undershoot.left { background-image: linear-gradient(to left, rgba(0, 0, 0, 0), #000); background-size: 24px 100%; background-repeat: no-repeat; background-position: left; box-shadow: none; }
+.cam-pills undershoot.right { background-image: linear-gradient(to right, rgba(0, 0, 0, 0), #000); background-size: 24px 100%; background-repeat: no-repeat; background-position: right; box-shadow: none; }
 .cam-pill.active { background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .cam-pill:disabled { opacity: 0.5; }
-.cam-icon { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: transparent; color: #F2F2EE; box-shadow: none; }
+.cam-icon { min-width: 36px; min-height: 40px; padding: 0; border-radius: 999px; background: transparent; color: #F2F2EE; box-shadow: none; }
 .cam-icon.active { color: var(--accent-color); }
 .cam-badge { font-size: 6.75pt; font-weight: 700; color: #F2F2EE; margin: 0 -7px -5px 0; }
 .cam-tag { border-radius: 8px; padding: 4px 10px; color: #F2F2EE; font-family: monospace; font-size: 9pt; font-weight: 600; }

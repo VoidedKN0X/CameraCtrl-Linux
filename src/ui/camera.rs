@@ -229,7 +229,10 @@ impl CameraPage {
         let aspect = gtk::AspectFrame::builder().ratio(0.75).obey_child(false).xalign(0.5).yalign(0.5).child(&overlay).hexpand(true).vexpand(true).build();
         aspect.add_css_class("cam-frame");
 
-        let top_bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        // No gaps between the icons (each is a 36 × 40 px target around a 22 px glyph): on a 360 px
+        // wide screen that leaves the format pill room to show whole next to six icons, with the
+        // start of the next pill after it.
+        let top_bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         top_bar.add_css_class("cam-top");
         let lens_row = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).margin_top(6).margin_bottom(6).build();
         let panel = vbox(0);
@@ -473,7 +476,9 @@ impl CameraPage {
         b.add_css_class("camera");
         let top = gtk::Box::builder().halign(gtk::Align::End).margin_top(16).margin_end(16).build();
         if !self.restricted() {
-            top.append(&self.profile_button());
+            let profile = self.profile_button();
+            profile.set_margin_start(6);
+            top.append(&profile);
         }
         b.append(&top);
         b.append(&message_view("camera-photo-symbolic", title, body, None));
@@ -968,7 +973,9 @@ impl CameraPage {
         let top = &self.0.top_bar;
         clear(top);
         let pills = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let pills_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).hexpand(true).child(&pills).build();
+        // More pills than fit (bracketing next to the format) scroll sideways; the edge they
+        // continue under fades out (style.css) instead of cutting a pill off.
+        let pills_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).hexpand(true).margin_end(4).css_classes(["cam-pills"]).child(&pills).build();
         top.append(&pills_scroll);
         let raw = lens.resolve_raw(s.raw_profile.as_deref().and_then(crate::camera::RawProfile::from_name)).is_some();
         if mode == Mode::Photo && !photo_for_app {
@@ -1041,7 +1048,9 @@ impl CameraPage {
         if !photo_for_app {
             let win = self.0.win.clone();
             top.append(&icon_toggle("dialog-information-symbolic", t("Camera modes"), false, None, move || win.push(&crate::ui::modes::page(&win))));
-            top.append(&self.profile_button());
+            let profile = self.profile_button();
+            profile.set_margin_start(6);
+            top.append(&profile);
         }
 
         // Lenses.
