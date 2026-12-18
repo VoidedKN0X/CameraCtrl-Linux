@@ -29,6 +29,12 @@ impl Pad {
     fn show_pin(&self) {
         let n = self.pin.borrow().len();
         self.dots.set_label(&if n == 0 { "·".repeat(PIN_MIN) } else { "●".repeat(n) });
+        // More than nine dots are drawn smaller, so a PIN of the longest kind still fits a narrow phone.
+        if n > 9 {
+            self.dots.add_css_class("pin-dots-long");
+        } else {
+            self.dots.remove_css_class("pin-dots-long");
+        }
         self.ok.set_visible(n >= PIN_MIN);
         self.finger.set_visible(n < PIN_MIN && self.finger.widget_name() == "on");
     }
@@ -289,7 +295,8 @@ fn forgot(win: &Window) {
     confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. CameraCtrl will reset its settings and turn the app lock off. The photos and videos you took are in your library and aren't touched. If your phone has a screen lock, you'll confirm with it first."), t("Reset the app lock"), true, move || {
         let w2 = w.clone();
         rt::spawn_local(async move {
-            if lock::fingerprint_available().await && !lock::verify_fingerprint().await {
+            // The phone's own password (polkit): without it anyone holding the unlocked phone could take the lock off here.
+            if !crate::data::guard::phone_password().await {
                 w2.toast(t("Couldn't show the screen lock prompt"));
                 return;
             }

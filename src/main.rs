@@ -127,11 +127,33 @@ fn main() -> glib::ExitCode {
     if args.iter().any(|a| a == "--probe") {
         return probe();
     }
+    data::guard::harden_process();
     let _ = rt::rt();
+    // The app lock's state in the keyring and in the app's files are brought in line, off the start
+    // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
+    std::thread::spawn(|| {
+        if data::lock::reconcile() {
+            gtk::glib::MainContext::default().invoke(|| {
+                match ui::window::Window::current() {
+                    Some(w) => w.show_lock(),
+                    None => data::lock::lock(),
+                }
+            });
+        }
+    });
     let _ = gst::init();
     gio::resources_register_include!("cameractrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app::app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
+        // The phone locks its screen or goes to sleep: CameraCtrl locks with it.
+        data::guard::on_screen_lock(|| {
+            if data::lock::enabled() {
+                match ui::window::Window::current() {
+                    Some(w) => w.show_lock(),
+                    None => data::lock::lock(),
+                }
+            }
+        });
         app::set(app);
         #[cfg(feature = "testhooks")]
         ui::soak::font("CAMERACTRL_TEST_FONT");

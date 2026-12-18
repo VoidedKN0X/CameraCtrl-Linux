@@ -166,6 +166,9 @@ fn css(dark: bool, black: bool) -> (String, Palette) {
     // The accent is the primary tone itself (CtrlPalette.withTonal: Accent = primary, OnAccent = onPrimary):
     // a soft orange in dark mode, a deep one in light mode.
     let accent = t.primary;
+    // The viewfinder screen is black in every theme, so what is drawn on it in the accent colour
+    // uses the dark theme's tones (the light theme's deep accent was hard to read there).
+    let cam = Tonal::from_seed(seed, true);
     let bg = if black && dark { Rgb(0.0, 0.0, 0.0) } else { t.background };
     // The fixed parts of the Ctrl palette (CtrlPalettes.BaseDark / BaseLight, CtrlColors.Warning).
     let (inactive, error, on_error, knob_off, warning) = if dark {
@@ -225,6 +228,8 @@ fn css(dark: bool, black: bool) -> (String, Palette) {
   --ctrl-chip: {chip};
   --ctrl-chip-border: {highest};
   --ctrl-error-container: {error_container};
+  --cam-accent: {cam_accent};
+  --cam-on-accent: {cam_on_accent};
 }}
 ",
         accent = accent.hex(),
@@ -245,6 +250,8 @@ fn css(dark: bool, black: bool) -> (String, Palette) {
         warning = warning.hex(),
         chip = accent.rgba(if dark { 0.12 } else { 0.18 }),
         error_container = error.rgba(0.16),
+        cam_accent = cam.primary.hex(),
+        cam_on_accent = cam.on_primary.hex(),
     );
     (css, Palette { accent })
 }

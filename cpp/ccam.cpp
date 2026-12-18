@@ -184,15 +184,20 @@ bool ccam_session::image(Request *req, Stream *s, ccam_image &out, std::vector<i
 	auto m = maps.find(fb);
 	if (m == maps.end() || m->second.empty())
 		return false;
+	if (fb->planes().empty() || fb->metadata().planes().empty())
+		return false;
 	const FrameBuffer::Plane &p = fb->planes()[0];
 	Mapping &mp = m->second[0];
-	if (p.offset + p.length > mp.len)
+	if ((size_t)p.offset + (size_t)p.length > mp.len)
 		return false;
 	dmaSync(mp.fd, true);
 	synced.push_back(mp.fd);
 	const StreamConfiguration &sc = s->configuration();
 	out.data = mp.base + p.offset;
-	out.len = fb->metadata().planes()[0].bytesused ? fb->metadata().planes()[0].bytesused : p.length;
+	// What the driver says it filled is never trusted beyond the plane it filled (a faulty driver
+	// could report more, and the reader would run past the mapping).
+	size_t used = fb->metadata().planes()[0].bytesused;
+	out.len = (used && used <= p.length) ? used : p.length;
 	out.width = sc.size.width;
 	out.height = sc.size.height;
 	out.stride = sc.stride;

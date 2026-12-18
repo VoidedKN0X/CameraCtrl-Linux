@@ -1118,6 +1118,31 @@ impl CameraPage {
             });
             self.0.modes.append(&b);
         }
+        // The row scrolls sideways on a narrow phone: the chosen mode is always shown whole (SCAN sat
+        // half off the edge). Done after the new buttons have their places, on the second frame.
+        let ticks = Cell::new(0u8);
+        self.0.modes.add_tick_callback(move |modes, _| {
+            ticks.set(ticks.get() + 1);
+            if ticks.get() < 2 {
+                return glib::ControlFlow::Continue;
+            }
+            let sw = modes.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>();
+            let mut c = modes.first_child();
+            while let (Some(ch), Some(sw)) = (c.clone(), sw.as_ref()) {
+                if ch.has_css_class("active") {
+                    if let Some(b) = ch.compute_bounds(modes) {
+                        let adj = sw.hadjustment();
+                        let (x0, x1, page) = (b.x() as f64, (b.x() + b.width()) as f64, adj.page_size());
+                        if x0 < adj.value() || x1 > adj.value() + page {
+                            adj.set_value(((x0 + x1 - page) / 2.0).clamp(adj.lower(), (adj.upper() - page).max(adj.lower())));
+                        }
+                    }
+                    break;
+                }
+                c = ch.next_sibling();
+            }
+            glib::ControlFlow::Break
+        });
     }
 
     fn build_shutter_row(&self) {
