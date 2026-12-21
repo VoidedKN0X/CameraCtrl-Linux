@@ -1,0 +1,45 @@
+# Changelog
+
+What changed in each release of CameraCtrl for Linux, newest first. Every release on the [Releases page](https://github.com/VoidedKN0X/CameraCtrl-Linux/releases) has the same notes, with the download and its SHA-256.
+
+This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
+
+## v1.0.9 (2026-12-21)
+
+RAW photos (DNG) now start with a small preview picture, so galleries and file managers that cannot develop RAW show the photo instead of a black picture. The camera that opens first is always the main camera (it was sometimes the wide-angle one) and the lens numbers no longer change between starts.
+
+## v1.0.8 (2026-12-18)
+
+The app lock is harder to get around: the PIN is also tied to a secret in the phone's keyring, the lock stays on when its settings file is removed, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. PINs of 10 to 12 digits fit on the lock screen. Messages appear above the tab bar. The SCAN mode label is no longer half off the screen, and the viewfinder's buttons and labels are readable in the light theme. A faulty camera driver can no longer make the app read outside a picture's memory.
+
+## v1.0.7 (2026-12-16)
+
+Privacy and polish: data the app keeps (history, recents, saved forecasts and similar) is now encrypted at rest with a key in your keyring; GalleryCtrl no longer leaves thumbnails of vaulted or deleted photos behind; lower idle CPU in SkyCtrl; layout fixes found in the final review.
+
+## v1.0.6 (2026-12-16)
+
+Final review on a real phone: layout and text fixes (labels no longer cut off, in all four languages), lower idle CPU use where found, and screenshots for GNOME Software. Details in the commits.
+
+## v1.0.5 (2026-12-15)
+
+Fixes from a security review and testing on a real phone: the app lock checks one PIN at a time (also for Enter on a keyboard), plus app-specific fixes listed in the commits.
+
+## v1.0.4 (2026-12-15)
+
+Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.
+
+## v1.0.3 (2026-12-14)
+
+Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.
+
+## v1.0.2 (2026-12-14)
+
+The Ctrl Tonal look of the Android app 0.11: colours from one tone (colour from the system accent by default), new settings, top bars and profile page, the Spielberg easter egg (ten quick shutter taps), new app icon, system fonts.
+
+## v1.0.1 (2026-12-14)
+
+Photos and videos taken with the phone upright (or turned) are no longer saved upside down.
+
+## v1.0.0 (2026-12-14)
+
+First release.

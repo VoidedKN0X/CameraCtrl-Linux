@@ -1,6 +1,6 @@
 # CameraCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/CameraCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/CameraCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/CameraCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/CameraCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/CameraCtrl-Linux?label=release)](https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 **A private, offline camera that saves the sensor's own RAW data, on every lens libcamera lets apps use, for postmarketOS / Phosh.**
 
@@ -141,6 +141,49 @@ It installs into `~/.local` (no root). Open CameraCtrl from the app grid. Finger
 with an enrolled finger; the flash needs write access to the LED's brightness (the `feedbackd` group on
 postmarketOS); sound in videos comes from the default microphone (PipeWire/PulseAudio).
 
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum CameraCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify CameraCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/CameraCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+CameraCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/CameraCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## What can't exist on Phosh
+
+**The lock-screen camera** (a double press of the power key, the camera over the lock screen): Phosh's lock
+screen has no camera launcher and apps can't show over it. **Being the default camera**: GNOME and Phosh
+have no "default camera" setting or camera intent (other apps open their own camera stream through the
+camera portal), so CameraCtrl offers `cameractrl --take-photo FILE` for scripts and apps that run it, and
+app-grid shortcuts. **Android's "take a photo" intent result** (EXTRA_OUTPUT or a small inline picture) maps
+to that file. **Hide in screenshots** and **Hide in recent apps**: Wayland compositors give apps no way to
+keep their window out of screenshots or the app switcher, so those switches are left out (a settings file
+from Android keeps them as they are). **The camera permission and the microphone permission**: Linux has no
+per-app permission prompt for native apps; GNOME's privacy switch for the camera is respected. **Android's
+foreground service** maps to CameraCtrl keeping running (with a notification and Stop) while an interval run
+goes on, and a suspend inhibitor; **lowering the screen brightness** for "Dim screen" isn't possible for an
+app, so the screen goes black instead. **Android's "add network" screen** for Wi-Fi codes maps to
+NetworkManager, which asks for authorisation itself. **The share sheet**: Phosh has none, so Share opens the
+code's text in an app you pick. **Tap to focus on a spot**: libcamera's software ISP focuses on the middle
+of the picture, so a tap starts a focus scan there. **The phone's screen lock for "Forgot PIN?"**: there is
+no API for apps to ask for it; with a fingerprint set up, it's asked for instead. **Per-app language** is an
+Android setting; CameraCtrl follows the phone's language. **The colour from the wallpaper** is the phone's
+accent colour (libadwaita's): Phosh has no Material You palette, so every tone is worked out from that one
+colour, as CameraCtrl for Android does from its own orange. **The app icon** is the Android one on its dark
+tile: a desktop icon can't switch between the light and dark tile with the theme, and Phosh has no themed
+(monochrome) icons.
+
 ## Development
 
 Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
@@ -204,42 +247,7 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum CameraCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify CameraCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/CameraCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
-
-## Licence
+## License
 
 GPL-3.0, like CameraCtrl. QR codes and barcodes are decoded with [rxing](https://github.com/rxing-core/rxing)
 (the Rust port of ZXing), under the Apache License 2.0.
-
-## What can't exist on Phosh
-
-**The lock-screen camera** (a double press of the power key, the camera over the lock screen): Phosh's lock
-screen has no camera launcher and apps can't show over it. **Being the default camera**: GNOME and Phosh
-have no "default camera" setting or camera intent (other apps open their own camera stream through the
-camera portal), so CameraCtrl offers `cameractrl --take-photo FILE` for scripts and apps that run it, and
-app-grid shortcuts. **Android's "take a photo" intent result** (EXTRA_OUTPUT or a small inline picture) maps
-to that file. **Hide in screenshots** and **Hide in recent apps**: Wayland compositors give apps no way to
-keep their window out of screenshots or the app switcher, so those switches are left out (a settings file
-from Android keeps them as they are). **The camera permission and the microphone permission**: Linux has no
-per-app permission prompt for native apps; GNOME's privacy switch for the camera is respected. **Android's
-foreground service** maps to CameraCtrl keeping running (with a notification and Stop) while an interval run
-goes on, and a suspend inhibitor; **lowering the screen brightness** for "Dim screen" isn't possible for an
-app, so the screen goes black instead. **Android's "add network" screen** for Wi-Fi codes maps to
-NetworkManager, which asks for authorisation itself. **The share sheet**: Phosh has none, so Share opens the
-code's text in an app you pick. **Tap to focus on a spot**: libcamera's software ISP focuses on the middle
-of the picture, so a tap starts a focus scan there. **The phone's screen lock for "Forgot PIN?"**: there is
-no API for apps to ask for it; with a fingerprint set up, it's asked for instead. **Per-app language** is an
-Android setting; CameraCtrl follows the phone's language. **The colour from the wallpaper** is the phone's
-accent colour (libadwaita's): Phosh has no Material You palette, so every tone is worked out from that one
-colour, as CameraCtrl for Android does from its own orange. **The app icon** is the Android one on its dark
-tile: a desktop icon can't switch between the light and dark tile with the theme, and Phosh has no themed
-(monochrome) icons.
