@@ -24,6 +24,43 @@ pub struct RawShot<'a> {
     pub ccm: Option<[f32; 9]>,
     /// The white balance gains (red, blue) that go with [ccm].
     pub ccm_gains: Option<[f32; 2]>,
+    /// A small developed picture (RGB, width, height) to go in front of the sensor data: what
+    /// galleries and file managers without a RAW developer show (they'd show black otherwise).
+    pub preview: Option<(Vec<u8>, u32, u32)>,
+}
+
+/// The longer side of the preview in a DNG.
+pub const PREVIEW_EDGE: u32 = 768;
+
+/// A preview for [RawShot::preview] from the processed frame (4 bytes a pixel): the average of
+/// each k×k block, at most [PREVIEW_EDGE] on its longer side.
+pub fn preview_of(rgbx: &[u8], w: u32, h: u32, stride: u32) -> Option<(Vec<u8>, u32, u32)> {
+    let (w, h, stride) = (w as usize, h as usize, stride as usize);
+    if w == 0 || h == 0 || stride < w * 4 || rgbx.len() < stride * (h - 1) + w * 4 {
+        return None;
+    }
+    let k = w.max(h).div_ceil(PREVIEW_EDGE as usize).max(1);
+    let (pw, ph) = ((w / k).max(1), (h / k).max(1));
+    let mut out = vec![0u8; pw * ph * 3];
+    for y in 0..ph {
+        for x in 0..pw {
+            let mut sum = [0u32; 3];
+            let mut n = 0u32;
+            for yy in y * k..((y + 1) * k).min(h) {
+                let row = &rgbx[yy * stride..];
+                for xx in x * k..((x + 1) * k).min(w) {
+                    for c in 0..3 {
+                        sum[c] += row[xx * 4 + c] as u32;
+                    }
+                    n += 1;
+                }
+            }
+            for c in 0..3 {
+                out[(y * pw + x) * 3 + c] = (sum[c] / n.max(1)) as u8;
+            }
+        }
+    }
+    Some((out, pw as u32, ph as u32))
 }
 
 /// (bits, CFA order as R=0 G=1 B=2, packed) for a DRM fourcc of a Bayer format; [packed] is
@@ -202,45 +239,86 @@ pub fn encode(r: &RawShot) -> Option<Vec<u8>> {
     let cm = color_matrix(r.ccm, r.ccm_gains);
     let (make, model) = exif::make_model();
     let (time, _) = exif::now_strings();
-    let mut ifd = Ifd::default();
-    ifd.add(0x00FE, Val::Long(vec![0]));
-    ifd.add(0x0100, Val::Long(vec![w]));
-    ifd.add(0x0101, Val::Long(vec![h]));
-    ifd.add(0x0102, Val::Short(vec![16]));
-    ifd.add(0x0103, Val::Short(vec![1]));
-    ifd.add(0x0106, Val::Short(vec![32803]));
-    ifd.add(0x010F, Val::Ascii(make));
-    ifd.add(0x0110, Val::Ascii(model.clone()));
-    ifd.add(0x0111, Val::Long(vec![0]));
-    ifd.add(0x0112, Val::Short(vec![r.orientation.max(1)]));
-    ifd.add(0x0115, Val::Short(vec![1]));
-    ifd.add(0x0116, Val::Long(vec![h]));
-    ifd.add(0x0117, Val::Long(vec![w * h * 2]));
-    ifd.add(0x011C, Val::Short(vec![1]));
-    ifd.add(0x0131, Val::Ascii(format!("CameraCtrl {}", env!("CARGO_PKG_VERSION"))));
-    ifd.add(0x0132, Val::Ascii(time.clone()));
-    ifd.add(0x828D, Val::Short(vec![2, 2]));
-    ifd.add(0x828E, Val::Byte(cfa.to_vec()));
+    // The file's own tags go in the first directory; the sensor data's in [raw], which is the
+    // first directory itself when there is no preview, and a sub-directory behind the preview
+    // otherwise (the layout the DNG specification recommends).
+    let mut main = Ifd::default();
+    main.add(0x010F, Val::Ascii(make));
+    main.add(0x0110, Val::Ascii(model.clone()));
+    main.add(0x0112, Val::Short(vec![r.orientation.max(1)]));
+    main.add(0x0131, Val::Ascii(format!("CameraCtrl {}", env!("CARGO_PKG_VERSION"))));
+    main.add(0x0132, Val::Ascii(time.clone()));
     if r.exposure_us > 0 {
-        ifd.add(0x829A, Val::Rational(vec![exif::exposure_rational(r.exposure_us)]));
+        main.add(0x829A, Val::Rational(vec![exif::exposure_rational(r.exposure_us)]));
     }
     if r.iso > 0 {
-        ifd.add(0x8827, Val::Short(vec![r.iso.min(65535) as u16]));
+        main.add(0x8827, Val::Short(vec![r.iso.min(65535) as u16]));
     }
-    ifd.add(0x9003, Val::Ascii(time));
-    ifd.add(0xC612, Val::Byte(vec![1, 4, 0, 0]));
-    ifd.add(0xC613, Val::Byte(vec![1, 1, 0, 0]));
-    ifd.add(0xC614, Val::Ascii(format!("{model} {}", r.sensor)));
-    ifd.add(0xC61A, Val::Rational(vec![rational(black)]));
-    ifd.add(0xC61D, Val::Long(vec![white as u32]));
-    ifd.add(0xC621, Val::SRational(cm.iter().map(|v| srational(*v)).collect()));
-    ifd.add(0xC628, Val::Rational(n.iter().map(|v| rational(*v)).collect()));
-    ifd.add(0xC65A, Val::Short(vec![21]));
-    let strip_at = 8 + ifd.size();
-    ifd.add(0x0111, Val::Long(vec![strip_at]));
+    main.add(0x9003, Val::Ascii(time));
+    main.add(0xC612, Val::Byte(vec![1, 4, 0, 0]));
+    main.add(0xC613, Val::Byte(vec![1, 1, 0, 0]));
+    main.add(0xC614, Val::Ascii(format!("{model} {}", r.sensor)));
+    main.add(0xC621, Val::SRational(cm.iter().map(|v| srational(*v)).collect()));
+    main.add(0xC628, Val::Rational(n.iter().map(|v| rational(*v)).collect()));
+    main.add(0xC65A, Val::Short(vec![21]));
+    let sensor = |ifd: &mut Ifd, strip_at: u32| {
+        ifd.add(0x00FE, Val::Long(vec![0]));
+        ifd.add(0x0100, Val::Long(vec![w]));
+        ifd.add(0x0101, Val::Long(vec![h]));
+        ifd.add(0x0102, Val::Short(vec![16]));
+        ifd.add(0x0103, Val::Short(vec![1]));
+        ifd.add(0x0106, Val::Short(vec![32803]));
+        ifd.add(0x0111, Val::Long(vec![strip_at]));
+        ifd.add(0x0115, Val::Short(vec![1]));
+        ifd.add(0x0116, Val::Long(vec![h]));
+        ifd.add(0x0117, Val::Long(vec![w * h * 2]));
+        ifd.add(0x011C, Val::Short(vec![1]));
+        ifd.add(0x828D, Val::Short(vec![2, 2]));
+        ifd.add(0x828E, Val::Byte(cfa.to_vec()));
+        ifd.add(0xC61A, Val::Rational(vec![rational(black)]));
+        ifd.add(0xC61D, Val::Long(vec![white as u32]));
+    };
+    let preview = r.preview.as_ref().filter(|(p, pw, ph)| *pw > 0 && *ph > 0 && p.len() == (*pw * *ph * 3) as usize);
     let mut out = exif::header();
-    out.reserve((w * h * 2) as usize + 4096);
-    ifd.write(&mut out, 8, 0);
+    out.reserve((w * h * 2) as usize + 4096 + preview.map(|p| p.0.len()).unwrap_or(0));
+    match preview {
+        None => {
+            sensor(&mut main, 0);
+            let strip_at = 8 + main.size();
+            sensor(&mut main, strip_at);
+            main.write(&mut out, 8, 0);
+        }
+        Some((p, pw, ph)) => {
+            let mut raw = Ifd::default();
+            sensor(&mut raw, 0);
+            let picture = |ifd: &mut Ifd, strip_at: u32, raw_at: u32| {
+                ifd.add(0x00FE, Val::Long(vec![1]));
+                ifd.add(0x0100, Val::Long(vec![*pw]));
+                ifd.add(0x0101, Val::Long(vec![*ph]));
+                ifd.add(0x0102, Val::Short(vec![8, 8, 8]));
+                ifd.add(0x0103, Val::Short(vec![1]));
+                ifd.add(0x0106, Val::Short(vec![2]));
+                ifd.add(0x0111, Val::Long(vec![strip_at]));
+                ifd.add(0x0115, Val::Short(vec![3]));
+                ifd.add(0x0116, Val::Long(vec![*ph]));
+                ifd.add(0x0117, Val::Long(vec![p.len() as u32]));
+                ifd.add(0x011C, Val::Short(vec![1]));
+                ifd.add(0x014A, Val::Long(vec![raw_at]));
+            };
+            picture(&mut main, 0, 0);
+            let raw_at = 8 + main.size();
+            let preview_at = raw_at + raw.size();
+            let strip_at = preview_at + ((p.len() as u32 + 1) & !1);
+            picture(&mut main, preview_at, raw_at);
+            sensor(&mut raw, strip_at);
+            main.write(&mut out, 8, 0);
+            raw.write(&mut out, raw_at, 0);
+            out.extend_from_slice(p);
+            if p.len() % 2 == 1 {
+                out.push(0);
+            }
+        }
+    }
     for v in px {
         out.extend_from_slice(&v.to_le_bytes());
     }
@@ -301,7 +379,7 @@ mod tests {
     fn unpack_raw10() {
         // 4 pixels: 0x3FF, 0x000, 0x155, 0x2AA
         let data = [0xFF, 0x00, 0x55, 0xAA, 0b10_01_00_11];
-        let r = RawShot { data: &data, width: 4, height: 1, stride: 5, fourcc: u32::from_le_bytes(*b"BG10"), packed: true, black16: 0, orientation: 1, exposure_us: 0, iso: 0, sensor: String::new(), ccm: None, ccm_gains: None };
+        let r = RawShot { data: &data, width: 4, height: 1, stride: 5, fourcc: u32::from_le_bytes(*b"BG10"), packed: true, black16: 0, orientation: 1, exposure_us: 0, iso: 0, sensor: String::new(), ccm: None, ccm_gains: None, preview: None };
         assert_eq!(unpack(&r, 10, true), vec![0x3FF, 0x000, 0x155, 0x2AA]);
         assert_eq!(layout(u32::from_le_bytes(*b"pBAA"), false), Some((10, [2, 1, 1, 0], true)));
         assert_eq!(layout(u32::from_le_bytes(*b"BA10"), true), Some((10, [1, 0, 2, 1], true)));
@@ -310,9 +388,62 @@ mod tests {
     #[test]
     fn dng_header() {
         let data = vec![0u8; 5 * 2];
-        let r = RawShot { data: &data, width: 4, height: 2, stride: 5, fourcc: u32::from_le_bytes(*b"BG10"), packed: true, black16: 4096, orientation: 8, exposure_us: 10000, iso: 100, sensor: "x".into(), ccm: None, ccm_gains: None };
+        let r = RawShot { data: &data, width: 4, height: 2, stride: 5, fourcc: u32::from_le_bytes(*b"BG10"), packed: true, black16: 4096, orientation: 8, exposure_us: 10000, iso: 100, sensor: "x".into(), ccm: None, ccm_gains: None, preview: None };
         let d = encode(&r).unwrap();
         assert_eq!(&d[..4], b"II*\0");
         assert!(d.len() > 16);
+        // The sensor data is the last 16 bytes, where the directory says.
+        let dir = entries(&d, 8);
+        assert_eq!(dir[&0x0111] as usize, d.len() - 16);
+        assert_eq!((dir[&0x0106], dir[&0x00FE]), (32803, 0));
+    }
+
+    /// (tag → first value) of the directory at [at] (inline values only matter here).
+    fn entries(d: &[u8], at: usize) -> std::collections::HashMap<u16, u32> {
+        let n = u16::from_le_bytes([d[at], d[at + 1]]) as usize;
+        (0..n)
+            .map(|i| {
+                let e = at + 2 + i * 12;
+                let ty = u16::from_le_bytes([d[e + 2], d[e + 3]]);
+                let v = if ty == 3 { u16::from_le_bytes([d[e + 8], d[e + 9]]) as u32 } else { u32::from_le_bytes([d[e + 8], d[e + 9], d[e + 10], d[e + 11]]) };
+                (u16::from_le_bytes([d[e], d[e + 1]]), v)
+            })
+            .collect()
+    }
+
+    /// With a preview: the first directory is an ordinary RGB picture (what a viewer without a RAW
+    /// developer shows instead of black), and points at the sensor data's directory.
+    #[test]
+    fn dng_with_preview() {
+        // A 6×4 frame, red on the left and blue on the right, with a stride wider than the row.
+        let (w, h, stride) = (6u32, 4u32, 28u32);
+        let mut rgbx = vec![0u8; (stride * h) as usize];
+        for y in 0..h as usize {
+            for x in 0..w as usize {
+                let o = y * stride as usize + x * 4;
+                rgbx[o + if x < 3 { 0 } else { 2 }] = 200;
+            }
+        }
+        let (p, pw, ph) = preview_of(&rgbx, w, h, stride).unwrap();
+        assert_eq!((pw, ph, p.len()), (6, 4, 72));
+        assert_eq!((&p[..3], &p[15..18]), (&[200u8, 0, 0][..], &[0u8, 0, 200][..]));
+        // A full-size frame shrinks to at most PREVIEW_EDGE.
+        let big = vec![90u8; 4200 * 4 * 3120];
+        let (bp, bw, bh) = preview_of(&big, 4200, 3120, 4200 * 4).unwrap();
+        assert_eq!((bw, bh), (700, 520));
+        assert!(bp.iter().all(|v| *v == 90));
+        assert!(preview_of(&rgbx, w, h + 1, stride).is_none());
+        let data = vec![0xFFu8; 5 * 2];
+        let r = RawShot { data: &data, width: 4, height: 2, stride: 5, fourcc: u32::from_le_bytes(*b"BG10"), packed: true, black16: 4096, orientation: 6, exposure_us: 10000, iso: 100, sensor: "x".into(), ccm: None, ccm_gains: None, preview: Some((p.clone(), pw, ph)) };
+        let d = encode(&r).unwrap();
+        let first = entries(&d, 8);
+        assert_eq!((first[&0x00FE], first[&0x0106], first[&0x0100], first[&0x0101], first[&0x0112]), (1, 2, 6, 4, 6));
+        let at = first[&0x0111] as usize;
+        assert_eq!(&d[at..at + 72], &p[..]);
+        assert!(first.contains_key(&0xC612) && first.contains_key(&0xC628));
+        let raw = entries(&d, first[&0x014A] as usize);
+        assert_eq!((raw[&0x00FE], raw[&0x0106], raw[&0x0100], raw[&0x0101], raw[&0x0117]), (0, 32803, 4, 2, 16));
+        assert_eq!(raw[&0x0111] as usize, d.len() - 16);
+        assert_eq!(&d[d.len() - 16..d.len() - 14], &0x3FFu16.to_le_bytes());
     }
 }

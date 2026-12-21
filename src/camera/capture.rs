@@ -119,6 +119,7 @@ pub fn save(g: &Grabbed, spec: &SaveSpec) -> Vec<PathBuf> {
                 sensor: spec.sensor.clone(),
                 ccm: spec.ccm,
                 ccm_gains: spec.ccm_gains,
+                preview: dng::preview_of(&g.rgbx, g.w, g.h, g.stride),
             };
             if let Some(bytes) = dng::encode(&shot) {
                 let p = paths::unique(&dir, &spec.name, ".dng");

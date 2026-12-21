@@ -323,6 +323,19 @@ fn test_lenses() -> Vec<Lens> {
 
 static LENSES: OnceLock<Vec<Lens>> = OnceLock::new();
 
+/// The lenses' order: the cameras on the back first and of those the one with the largest sensor
+/// (the main camera), then the others the same way. libcamera lists cameras in the order their
+/// drivers happened to load, which differs from start to start: without this the camera opened
+/// first, and the lens numbers, changed with it (the wide-angle lens instead of the main one).
+fn lens_order(j: &InfoJson) -> (u8, std::cmp::Reverse<u64>, String) {
+    let side = match j.location {
+        1 => 0,
+        0 => 1,
+        _ => 2,
+    };
+    (side, std::cmp::Reverse(j.pixel_array.0 as u64 * j.pixel_array.1 as u64), j.id.clone())
+}
+
 /// Every lens, read once (libcamera's camera list). With the test source, two made-up lenses:
 /// libcamera isn't asked at all, so a test never touches the phone's cameras.
 pub fn lenses() -> Vec<Lens> {
@@ -331,7 +344,8 @@ pub fn lenses() -> Vec<Lens> {
             if test_source() {
                 return test_lenses();
             }
-            let list: Vec<InfoJson> = ffi::info_json().and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
+            let mut list: Vec<InfoJson> = ffi::info_json().and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
+            list.sort_by_key(lens_order);
             let lenses: Vec<Lens> = list.into_iter().enumerate().map(|(i, j)| from_info(j, i)).collect();
             lenses
         })
@@ -341,4 +355,30 @@ pub fn lenses() -> Vec<Lens> {
 pub fn mp(w: u32, h: u32) -> String {
     let m = w as f64 * h as f64 / 1e6;
     if m >= 10.0 { format!("{:.0} MP", m) } else { format!("{:.1} MP", m) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A phone's three cameras in each order libcamera may list them: always the main camera
+    /// first (largest sensor on the back), then the wide-angle one, then the front camera.
+    #[test]
+    fn lens_order_is_stable() {
+        let cams = [
+            r#"{"id":"/base/soc@0/cci@ac16000/i2c-bus@1/camera@3d","model":"s5kkd1","location":0,"pixel_array":[6528,4896]}"#,
+            r#"{"id":"/base/soc@0/cci@ac15000/i2c-bus@1/camera@36","model":"ov13b10","location":1,"pixel_array":[4208,3120]}"#,
+            r#"{"id":"/base/soc@0/cci@ac15000/i2c-bus@0/camera@1a","model":"imx896","location":1,"pixel_array":[8192,6144]}"#,
+        ];
+        for order in [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+            let mut list: Vec<InfoJson> = order.iter().map(|i| serde_json::from_str(cams[*i]).unwrap()).collect();
+            list.sort_by_key(lens_order);
+            let models: Vec<&str> = list.iter().map(|j| j.model.as_str()).collect();
+            assert_eq!(models, ["imx896", "ov13b10", "s5kkd1"]);
+        }
+        // Without a known place (a USB camera) it comes last; equal sensors keep the order of their ids.
+        let mut list: Vec<InfoJson> = [r#"{"id":"b","location":-1}"#, r#"{"id":"c","location":1}"#, r#"{"id":"a","location":1}"#].iter().map(|c| serde_json::from_str(c).unwrap()).collect();
+        list.sort_by_key(lens_order);
+        assert_eq!(list.iter().map(|j| j.id.as_str()).collect::<Vec<_>>(), ["a", "c", "b"]);
+    }
 }

@@ -8,6 +8,8 @@ fn main() {
     glib_build_tools::compile_resources(&["data"], "data/resources.gresource.xml", "cameractrl.gresource");
     println!("cargo:rerun-if-changed=cpp");
     println!("cargo:rerun-if-env-changed=CAMERACTRL_LIBCAMERA");
+    // The frame size rule, as a symbol for the unit tests (the bridge uses it from its header).
+    cc::Build::new().file("cpp/ccam_bounds.c").include("cpp").compile("ccambounds");
     let target = std::env::var("TARGET").unwrap_or_default();
     let home = std::env::var("HOME").unwrap_or_default();
     let overlay = std::env::var("CAMERACTRL_LIBCAMERA").unwrap_or_else(|_| format!("{home}/.cache/cameractrl-linux/overlay"));

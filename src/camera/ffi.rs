@@ -129,6 +129,9 @@ unsafe extern "C" {
     fn ccam_open(id: *const c_char, w: u32, h: u32, raw: c_int, initial: *const Controls, cb: FrameCb, user: *mut c_void, orientation: *mut c_int, err: *mut c_char, errlen: usize) -> *mut CSession;
     fn ccam_set(s: *mut CSession, c: *const Controls);
     fn ccam_close(s: *mut CSession);
+    /// The bridge's rule for how much of a frame is read (cpp/ccam_bounds.h).
+    #[cfg(test)]
+    fn ccam_frame_len_checked(plane_offset: u64, plane_length: u64, map_len: u64, used: u64) -> usize;
 }
 
 /// One frame, lent to the frame handler for the length of the call.
@@ -163,6 +166,29 @@ pub fn info_json() -> Option<String> {
     }
 }
 
+/// The bytes one row of pixels takes: 4 a pixel for the processed picture, and for the sensor's
+/// Bayer data what its layout says (dng.rs). None for a format CameraCtrl doesn't read.
+fn row_bytes(width: u32, fourcc: u32, packed: bool) -> Option<usize> {
+    let w = width as usize;
+    match crate::camera::dng::layout(fourcc, packed) {
+        Some((10, _, true)) => Some(w.div_ceil(4) * 5),
+        Some((12, _, true)) => Some(w.div_ceil(2) * 3),
+        Some((bits, _, _)) => Some(w * if bits <= 8 { 1 } else { 2 }),
+        // XBGR8888 and its kin.
+        None => Some(w * 4),
+    }
+}
+
+/// Whether [len] bytes hold [height] rows of [row] bytes, [stride] apart (the last row needn't
+/// be padded to the stride).
+fn holds(len: usize, width: u32, height: u32, stride: u32, row: usize) -> bool {
+    let (h, stride) = (height as usize, stride as usize);
+    if width == 0 || h == 0 || row == 0 || stride < row {
+        return false;
+    }
+    stride.checked_mul(h - 1).and_then(|n| n.checked_add(row)).is_some_and(|need| len >= need)
+}
+
 extern "C" fn trampoline(user: *mut c_void, main: *const CImage, raw: *const CImage, meta: *const Meta) {
     unsafe {
         let h = &mut *(user as *mut Handler);
@@ -172,6 +198,10 @@ extern "C" fn trampoline(user: *mut c_void, main: *const CImage, raw: *const CIm
             }
             let c = &*p;
             if c.data.is_null() {
+                return None;
+            }
+            // A frame shorter than its rows is never handed on (readers index by row).
+            if !holds(c.len, c.width, c.height, c.stride, row_bytes(c.width, c.fourcc, c.packed != 0)?) {
                 return None;
             }
             Some(Image { data: std::slice::from_raw_parts(c.data, c.len), width: c.width, height: c.height, stride: c.stride, fourcc: c.fourcc, packed: c.packed != 0 })
@@ -344,5 +374,76 @@ fn synth_raw(rgbx: &[u8], w: u32, h: u32, rw: u32, rh: u32, out: &mut Vec<u8>) {
             row[o + 3] = (v[3] >> 2) as u8;
             row[o + 4] = ((v[0] & 3) | ((v[1] & 3) << 2) | ((v[2] & 3) << 4) | ((v[3] & 3) << 6)) as u8;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn len(offset: u64, length: u64, map: u64, used: u64) -> usize {
+        unsafe { ccam_frame_len_checked(offset, length, map, used) }
+    }
+
+    /// The frame size rule with the layouts real cameras report (a Fairphone 6 through libcamera's
+    /// simple pipeline and software ISP, and the usual others): a real frame is always handed on
+    /// whole, and nothing is ever read past the plane or its mapping.
+    #[test]
+    fn frame_len_real_layouts() {
+        let xbgr = u32::from_le_bytes(*b"XB24");
+        let grbg10 = u32::from_le_bytes(*b"BA10");
+        // Processed 4200x3120 XBGR8888, stride 16800: the plane is the picture, all of it used.
+        let main = 16800u64 * 3120;
+        assert_eq!(len(0, main, main, main), main as usize);
+        assert!(holds(main as usize, 4200, 3120, 16800, row_bytes(4200, xbgr, false).unwrap()));
+        // Sensor data 4208x3120 SGRBG10_CSI2P, stride 5264 (the driver's, not the 5376 asked for):
+        // the plane is rounded up to whole pages, the driver fills stride x height.
+        let used = 5264u64 * 3120;
+        let plane = used.div_ceil(4096) * 4096;
+        assert_eq!(len(0, plane, plane, used), used as usize);
+        assert!(holds(used as usize, 4208, 3120, 5264, row_bytes(4208, grbg10, true).unwrap()));
+        // The viewfinder 1600x1200, and the main sensor 4096x3072 with stride 5120.
+        assert_eq!(len(0, 6400 * 1200, 6400 * 1200, 6400 * 1200), 7_680_000);
+        assert_eq!(len(0, 5120 * 3072, 5120 * 3072, 5120 * 3072), 15_728_640);
+        assert!(holds(15_728_640, 4096, 3072, 5120, row_bytes(4096, grbg10, true).unwrap()));
+        // Drivers that report nothing filled (0) for every frame: the whole plane.
+        assert_eq!(len(0, main, main, 0), main as usize);
+        // The last row without its padding (bytes used = stride x (h-1) + row).
+        let tight = 5264u64 * 3119 + 5260;
+        assert_eq!(len(0, plane, plane, tight), tight as usize);
+        assert!(holds(tight as usize, 4208, 3120, 5264, row_bytes(4208, grbg10, true).unwrap()));
+        // Planes of one buffer one after the other (NV12 1920x1080: luma, then chroma at an
+        // offset): the first plane from the start, a later one from its offset, each whole.
+        let (y, uv) = (1920u64 * 1080, 1920 * 540);
+        assert_eq!(len(0, y, y + uv, y), y as usize);
+        assert_eq!(len(y, uv, y + uv, uv), uv as usize);
+        // A plane at an offset inside a larger mapping (page-aligned allocations).
+        assert_eq!(len(4096, main, main + 8192, main), main as usize);
+    }
+
+    /// What a faulty driver could say: never more than the plane, never outside the mapping.
+    #[test]
+    fn frame_len_hostile() {
+        let plane = 16800u64 * 3120;
+        // More filled than the plane holds: the plane.
+        assert_eq!(len(0, plane, plane, plane + 1), plane as usize);
+        assert_eq!(len(0, plane, plane, u64::MAX), plane as usize);
+        // A plane that doesn't lie inside its mapping: nothing is read.
+        assert_eq!(len(0, plane, plane - 1, plane), 0);
+        assert_eq!(len(1, plane, plane, plane), 0);
+        assert_eq!(len(plane + 1, 16, plane, 16), 0);
+        assert_eq!(len(u64::MAX, 16, plane, 16), 0);
+        assert_eq!(len(16, u64::MAX, plane, 16), 0);
+        assert_eq!(len(u64::MAX - 4, u64::MAX - 4, u64::MAX, 1), 0);
+        assert_eq!(len(0, 0, plane, 0), 0);
+        // Fewer bytes than the rows need: the frame is dropped, not read short.
+        let xbgr = u32::from_le_bytes(*b"XB24");
+        let row = row_bytes(4200, xbgr, false).unwrap();
+        assert!(!holds(16800 * 3119 + 16799, 4200, 3120, 16800, row));
+        assert!(holds(16800 * 3119 + 16800, 4200, 3120, 16800, row));
+        assert!(!holds(1 << 20, 4200, 3120, 100, row));
+        assert!(!holds(usize::MAX, 0, 3120, 16800, row));
+        assert!(!holds(usize::MAX, u32::MAX, u32::MAX, u32::MAX, usize::MAX));
+        assert!(!holds(100, 4, u32::MAX, u32::MAX, 16));
     }
 }

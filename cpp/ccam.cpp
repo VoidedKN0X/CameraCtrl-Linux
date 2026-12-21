@@ -2,6 +2,7 @@
 // libcamera for CameraCtrl, behind the small C interface in ccam.h.
 
 #include "ccam.h"
+#include "ccam_bounds.h"
 
 #include <algorithm>
 #include <array>
@@ -188,16 +189,17 @@ bool ccam_session::image(Request *req, Stream *s, ccam_image &out, std::vector<i
 		return false;
 	const FrameBuffer::Plane &p = fb->planes()[0];
 	Mapping &mp = m->second[0];
-	if ((size_t)p.offset + (size_t)p.length > mp.len)
+	// What the driver says it filled is never trusted beyond the plane it filled, and the plane
+	// never beyond its mapping (ccam_bounds.h; a faulty driver could report more, and the reader
+	// would run past the mapping).
+	size_t len = ccam_frame_len(p.offset, p.length, mp.len, fb->metadata().planes()[0].bytesused);
+	if (!len)
 		return false;
 	dmaSync(mp.fd, true);
 	synced.push_back(mp.fd);
 	const StreamConfiguration &sc = s->configuration();
 	out.data = mp.base + p.offset;
-	// What the driver says it filled is never trusted beyond the plane it filled (a faulty driver
-	// could report more, and the reader would run past the mapping).
-	size_t used = fb->metadata().planes()[0].bytesused;
-	out.len = (used && used <= p.length) ? used : p.length;
+	out.len = len;
 	out.width = sc.size.width;
 	out.height = sc.size.height;
 	out.stride = sc.stride;
