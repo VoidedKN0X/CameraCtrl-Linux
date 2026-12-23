@@ -146,7 +146,7 @@
 "OK": "OK",
 "Off": "Aus",
 "Offline · nothing leaves this phone": "Offline · nichts verlässt dieses Smartphone",
-"Only strong biometrics such as your fingerprint, checked by the phone's secure hardware. The PIN is still needed after a restart and every 72 hours.": "Nur starke Biometrie wie dein Fingerabdruck, geprüft von der sicheren Hardware des Smartphones. Nach einem Neustart und alle 72 Stunden ist die PIN weiterhin nötig.",
+"Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.": "Dein Fingerabdruck, geprüft vom Smartphone selbst. Die PIN wird nach einem Neustart und alle 72 Stunden weiterhin gebraucht.",
 "Only when the app restarts": "Nur beim Neustart der App",
 "Open link": "Link öffnen",
 "Open the last photo or video": "Letztes Foto oder Video öffnen",
