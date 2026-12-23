@@ -451,7 +451,7 @@ impl CameraPage {
             return;
         }
         if Self::camera_disabled() {
-            self.show_message(t("Camera access is off. Turn it on in Quick Settings or Settings > Privacy."), None);
+            self.show_message(t("Camera access is off. Turn it on in the phone's settings, under Privacy."), None);
             return;
         }
         if crate::interval::run_active() {
