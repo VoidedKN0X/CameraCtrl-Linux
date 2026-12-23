@@ -63,6 +63,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-23">
+      <description>
+        <p>When camera access is switched off, the message now names a setting that exists: the phone's settings, under Privacy.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-23">
       <description>
         <p>The app lock's settings now say correctly that your phone checks the fingerprint.</p>

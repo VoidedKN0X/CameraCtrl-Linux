@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-23)
+
+When camera access is switched off, the message now names a setting that exists: the phone's settings, under Privacy.
+
 ## v1.0.10 (2026-12-23)
 
 The app lock's settings now say correctly that your phone checks the fingerprint.
