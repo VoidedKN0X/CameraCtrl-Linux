@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+The app lock's settings now say correctly that your phone checks the fingerprint.
+
 ## v1.0.9 (2026-12-21)
 
 RAW photos (DNG) now start with a small preview picture, so galleries and file managers that cannot develop RAW show the photo instead of a black picture. The camera that opens first is always the main camera (it was sometimes the wide-angle one) and the lens numbers no longer change between starts.
