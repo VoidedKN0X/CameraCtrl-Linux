@@ -13,15 +13,42 @@
   </developer>
   <description>
     <p>CameraCtrl is a private, offline camera that saves the sensor's own RAW data on every lens libcamera lets apps use, alongside or instead of JPEG. It never goes online and has no location access, so nothing leaves your phone and no photo ever carries your position.</p>
+    <p xml:lang="nl">CameraCtrl is een private, offline camera die de RAW-gegevens van de sensor zelf bewaart, op elke lens die libcamera voor apps openstelt, naast of in plaats van JPEG. Het gaat nooit online en heeft geen toegang tot je locatie: niets verlaat je telefoon en geen enkele foto bevat je positie.</p>
+    <p xml:lang="fr">CameraCtrl est un appareil photo privé et hors ligne qui enregistre les données RAW du capteur, sur chaque objectif que libcamera ouvre aux apps, en plus ou à la place du JPEG. Il ne va jamais en ligne et n'a pas accès à la position : rien ne quitte votre téléphone et aucune photo ne contient votre position.</p>
+    <p xml:lang="de">CameraCtrl ist eine private Offline-Kamera, die die RAW-Daten des Sensors speichert, mit jedem Objektiv, das libcamera für Apps freigibt, neben oder statt JPEG. Sie geht nie online und hat keinen Standortzugriff: Nichts verlässt dein Telefon, und kein Foto enthält deine Position.</p>
     <p>It is the Linux port of CameraCtrl for Android, written natively in Rust with GTK 4 and libadwaita on libcamera.</p>
+    <p xml:lang="nl">Het is de Linux-versie van CameraCtrl voor Android, rechtstreeks in Rust geschreven met GTK 4 en libadwaita, op libcamera.</p>
+    <p xml:lang="fr">C'est la version Linux de CameraCtrl pour Android, écrite nativement en Rust avec GTK 4 et libadwaita, sur libcamera.</p>
+    <p xml:lang="de">Es ist die Linux-Version von CameraCtrl für Android, nativ in Rust mit GTK 4 und libadwaita auf libcamera geschrieben.</p>
     <ul>
       <li>RAW (DNG) from the sensor, with every RAW profile your phone offers</li>
+      <li xml:lang="nl">RAW (DNG) van de sensor, met elk RAW-profiel dat je telefoon biedt</li>
+      <li xml:lang="fr">RAW (DNG) du capteur, avec chaque profil RAW de votre téléphone</li>
+      <li xml:lang="de">RAW (DNG) vom Sensor, mit jedem RAW-Profil deines Telefons</li>
       <li>Every lens, with a maximum resolution mode</li>
+      <li xml:lang="nl">Elke lens, met een stand voor maximale resolutie</li>
+      <li xml:lang="fr">Chaque objectif, avec un mode résolution maximale</li>
+      <li xml:lang="de">Jedes Objektiv, mit einem Modus für maximale Auflösung</li>
       <li>Pro controls, tap to focus, flash and the volume keys as the shutter</li>
+      <li xml:lang="nl">Professionele instellingen, tikken om scherp te stellen, flitser en de volumetoetsen als ontspanknop</li>
+      <li xml:lang="fr">Réglages pro, toucher pour faire la mise au point, flash et touches de volume comme déclencheur</li>
+      <li xml:lang="de">Profi-Einstellungen, Tippen zum Fokussieren, Blitz und die Lautstärketasten als Auslöser</li>
       <li>Exposure bracketing, histogram, focus peaking and a level</li>
+      <li xml:lang="nl">Belichtingstrapje, histogram, scherpstelhulp en waterpas</li>
+      <li xml:lang="fr">Bracketing d'exposition, histogramme, aide à la mise au point et niveau</li>
+      <li xml:lang="de">Belichtungsreihen, Histogramm, Fokus-Peaking und Wasserwaage</li>
       <li>Night mode, interval shooting and timelapses</li>
+      <li xml:lang="nl">Nachtstand, intervalopnamen en timelapses</li>
+      <li xml:lang="fr">Mode nuit, prises de vue à intervalles et timelapses</li>
+      <li xml:lang="de">Nachtmodus, Intervallaufnahmen und Zeitraffer</li>
       <li>QR code and barcode scanner, and video recording</li>
+      <li xml:lang="nl">QR- en barcodescanner, en video-opname</li>
+      <li xml:lang="fr">Lecteur de codes QR et de codes-barres, et enregistrement vidéo</li>
+      <li xml:lang="de">QR- und Barcode-Scanner sowie Videoaufnahme</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.CameraCtrl.desktop</launchable>

@@ -44,5 +44,8 @@
  "{n} fps": "{n} fps",
  "{n} h": "{n} h",
  "{n} min": "{n} min",
- "{n} s": "{n} s"
+ "{n} s": "{n} s",
+ "Maximum resolution, zero shutter lag, Ultra HDR, stabilisation and 10-bit video": "Résolution maximale, déclenchement sans délai, Ultra HDR, stabilisation et vidéo 10 bits",
+ "Not on this phone": "Pas sur ce téléphone",
+ "The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.": "Le logiciel d'appareil photo des téléphones Linux (libcamera) ne les propose pas pour les appareils photo de ce téléphone : il n'y a donc rien à activer. Un fichier de réglages venant d'Android garde vos choix."
 }

@@ -170,10 +170,9 @@ pub fn applied(cur: &Settings, b: &BackupSettings) -> Settings {
 
 /// The names of the settings that differ between [a] and [b], to show before an import.
 pub fn changed(a: &Settings, b: &Settings) -> Vec<&'static str> {
-    let list: [(bool, &'static str); 23] = [
+    let list: [(bool, &'static str); 18] = [
         (a.format != b.format, t("Format")),
         (a.raw_profile != b.raw_profile, t("RAW profile")),
-        (a.max_res != b.max_res, t("Maximum resolution")),
         (a.jpeg_quality != b.jpeg_quality, t("JPEG quality")),
         (a.shutter_sound != b.shutter_sound, t("Shutter sound")),
         (a.grid != b.grid, t("Grid")),
@@ -181,8 +180,6 @@ pub fn changed(a: &Settings, b: &Settings) -> Vec<&'static str> {
         (a.volume_shutter != b.volume_shutter, t("Volume keys take photos")),
         (a.flash != b.flash, t("Flash")),
         (a.bracket != b.bracket, t("Exposure bracketing")),
-        (a.zsl != b.zsl, t("Zero shutter lag")),
-        (a.ultra_hdr != b.ultra_hdr, t("Ultra HDR photos")),
         (a.close_up_switch != b.close_up_switch, t("Switch lens for close-ups")),
         (a.histogram != b.histogram, t("Histogram")),
         (a.peaking != b.peaking, t("Focus peaking")),
@@ -190,8 +187,6 @@ pub fn changed(a: &Settings, b: &Settings) -> Vec<&'static str> {
         (a.video_uhd != b.video_uhd, t("Resolution")),
         (a.video_fps != b.video_fps, t("Frame rate")),
         (a.hevc != b.hevc, t("Codec")),
-        (a.stabilization != b.stabilization, t("Stabilisation")),
-        (a.hdr_video != b.hdr_video, t("10-bit HDR video")),
         (a.night_preset != b.night_preset, t("Night mode")),
         ((a.interval_seconds, &a.interval_stop, a.interval_video) != (b.interval_seconds, &b.interval_stop, b.interval_video), "Interval shooting"),
     ];

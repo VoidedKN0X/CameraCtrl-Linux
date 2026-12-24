@@ -26,8 +26,6 @@ Part of the Ctrl series by VKNXWorks.
   camera's tuning. Open them in [LumenCtrl](https://github.com/VoidedKN0X/LumenCtrl) or any RAW editor
 - **Every RAW profile, detected on your phone:** RAW16, RAW12 and RAW10 (packed or not) are turned into
   DNG; the RAW profile setting picks one where a lens offers several. Nothing is hard-coded per phone model
-- **Maximum resolution mode** where a lens offers a sensor mode beyond its normal full size (the setting and
-  the MAX RES chip appear on such lenses; the camera modes page says per lens whether it's there)
 - **Every lens:** each camera libcamera reports, in the lens row above the shutter, with digital zoom by
   pinching (up to 8×)
 - **Camera modes page** (the info button): everything libcamera reports for each lens: sensor size and pixel
@@ -45,7 +43,6 @@ Part of the Ctrl series by VKNXWorks.
   lenses with manual exposure. The shutter speed changes first; ISO takes over past a quarter second
 - **Histogram, focus peaking and a level:** a live brightness histogram, orange edges on what's sharp while
   you focus by hand, and a horizon line (from the accelerometer) that turns orange when the phone is straight
-- **Zero shutter lag and Ultra HDR photos** settings, used on lenses that offer them
 - **Automatic lens switching for close-ups (macro):** when the subject is closer than the lens in use can
   focus, CameraCtrl switches to a lens that focuses closer, and back again when the subject is farther away,
   going only by what the camera reports for each lens (a **MACRO** pill shows while it's switched; tap it to
@@ -62,8 +59,7 @@ Part of the Ctrl series by VKNXWorks.
   Open, with the full address shown; Wi-Fi codes can be added to the phone's networks (NetworkManager asks
   for permission where it needs to) or their password copied
 - **Video** in 4K or 1080p, HEVC or H.264 on the phone's hardware encoder, with sound. **24, 30 or 60
-  fps**, **stabilisation** and **10-bit HDR (HLG)**, each where the lens offers it at that resolution; the
-  line under the viewfinder shows what is used
+  fps**, where the lens offers it at that resolution; the line under the viewfinder shows what is used
 - **A photo for other apps and scripts:** `cameractrl --take-photo FILE` opens the viewfinder for one
   photo; you check it (**Use photo** or **Retake**) and it's written to that file only, not saved in your
   library

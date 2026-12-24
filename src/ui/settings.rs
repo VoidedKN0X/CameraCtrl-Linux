@@ -95,14 +95,11 @@ fn build(win: &Window, col: &gtk::Box) {
     g.add(&choice(win, t("Format"), "image-x-generic-symbolic", vec![("RAW_JPEG".to_string(), t("RAW (DNG) + JPEG").to_string()), ("RAW".into(), t("RAW (DNG) only").into()), ("JPEG".into(), t("JPEG only").into())], s.format.clone(), |v| set(|s| s.format = v)));
     let raws: Vec<(Option<String>, String)> = vec![(None, t("Best this lens offers").into()), (Some("RAW16".into()), t("RAW16 → DNG").into()), (Some("RAW12".into()), t("RAW12 → DNG").into()), (Some("RAW10".into()), t("RAW10 → DNG").into())];
     g.add(&choice(win, t("RAW profile"), "cameractrl-raw-symbolic", raws, s.raw_profile.clone(), |v| set(|s| s.raw_profile = v)));
-    g.add(&sw(t("Maximum resolution"), t("Use the sensor's full resolution where the lens offers a maximum resolution mode. One file per shot."), "cameractrl-photo-size-symbolic", s.max_res, |s, v| s.max_res = v));
     g.add(&choice(win, t("JPEG quality"), "cameractrl-quality-symbolic", [90u32, 95, 100].iter().map(|q| (*q, format!("{q} %"))).collect(), s.jpeg_quality, |v| set(|s| s.jpeg_quality = v)));
     g.add(&choice(win, t("Self-timer"), "cameractrl-timer-symbolic", vec![(0u32, t("Off").to_string()), (3, "3 s".into()), (10, "10 s".into())], s.timer, |v| set(|s| s.timer = v)));
     g.add(&sw(t("Grid"), t("Rule-of-thirds lines over the viewfinder"), "cameractrl-grid-symbolic", s.grid, |s, v| s.grid = v));
     g.add(&sw(t("Shutter sound"), t("Some countries require it; your phone may play it anyway"), "audio-volume-high-symbolic", s.shutter_sound, |s, v| s.shutter_sound = v));
     g.add(&sw(t("Volume keys take photos"), t("Either volume key takes a photo, or starts and stops a video, while the viewfinder is open"), "audio-volume-low-symbolic", s.volume_shutter, |s, v| s.volume_shutter = v));
-    g.add(&sw(t("Zero shutter lag"), t("Lets the camera save the moment you pressed, on lenses that offer it. Not used with the flash, manual exposure, bracketing or maximum resolution."), "cameractrl-bolt-symbolic", s.zsl, |s, v| s.zsl = v));
-    g.add(&sw(t("Ultra HDR photos"), t("JPEGs with an HDR gain map, brighter highlights on HDR screens, on lenses that offer it. Other screens show a normal JPEG."), "cameractrl-hdr-symbolic", s.ultra_hdr, |s, v| s.ultra_hdr = v));
     g.add(&sw(t("Switch lens for close-ups"), t("When the subject is closer than the lens in use can focus, switch to the lens that focuses closer and back again, going by what your phone reports for each lens"), "cameractrl-macro-symbolic", s.close_up_switch, |s, v| s.close_up_switch = v));
     col.append(&g);
 
@@ -116,8 +113,11 @@ fn build(win: &Window, col: &gtk::Box) {
     g.add(&choice(win, t("Resolution"), "camera-video-symbolic", vec![(true, "4K (2160p)".to_string()), (false, "1080p".into())], s.video_uhd, |v| set(|s| s.video_uhd = v)));
     g.add(&choice(win, t("Frame rate"), "cameractrl-speed-symbolic", settings::VIDEO_FPS.iter().map(|v| (*v, f("{n} fps", &[("n", v)]))).collect(), s.video_fps, |v| set(|s| s.video_fps = v)));
     g.add(&choice(win, t("Codec"), "cameractrl-movie-symbolic", vec![(true, t("HEVC (H.265), smaller files").to_string()), (false, t("H.264, plays everywhere").into())], s.hevc, |v| set(|s| s.hevc = v)));
-    g.add(&sw(t("Stabilisation"), t("The lens's optical and the camera's electronic stabilisation, where your phone offers them"), "cameractrl-stabilize-symbolic", s.stabilization, |s, v| s.stabilization = v));
-    g.add(&sw(t("10-bit HDR video"), t("HLG, with HEVC only, on lenses that offer it"), "cameractrl-hdr-symbolic", s.hdr_video, |s, v| s.hdr_video = v));
+    col.append(&g);
+
+    // Android's switches for these would do nothing here: say so instead of showing them.
+    let g = group(Some(t("Not on this phone")), None);
+    g.add(&row(t("Maximum resolution, zero shutter lag, Ultra HDR, stabilisation and 10-bit video"), Some(t("The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.")), Some("dialog-information-symbolic")));
     col.append(&g);
 
     backup_group(win, col);
