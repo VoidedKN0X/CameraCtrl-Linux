@@ -51,7 +51,7 @@ const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
 /// One keyring request (guard.rs's one function). Err: it didn't answer, so nothing is known.
 async fn kr(kind: &str, what: guard::Secret) -> Result<Option<Vec<u8>>, ()> {
     guard::ask_again();
-    tokio::time::timeout(KEYRING_WAIT, guard::keyring(crate::app::app_id(), kind, what)).await.map_err(|_| ())?
+    tokio::time::timeout(KEYRING_WAIT, guard::keyring(crate::app::app_id(), &crate::data::keys::kind(kind), what)).await.map_err(|_| ())?
 }
 
 async fn kr_put(kind: &str, label: &str, value: Vec<u8>) -> bool {
