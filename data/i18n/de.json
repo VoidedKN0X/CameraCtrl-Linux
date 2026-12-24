@@ -274,5 +274,8 @@
 "{n} shots over {time} make a {video} video at 30 fps.": "{n} Aufnahmen über {time} ergeben ein Video von {video} mit 30 fps.",
 "Maximum resolution, zero shutter lag, Ultra HDR, stabilisation and 10-bit video": "Maximale Auflösung, Auslösen ohne Verzögerung, Ultra HDR, Stabilisierung und 10-Bit-Video",
 "Not on this phone": "Nicht auf diesem Smartphone",
-"The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.": "Die Kamerasoftware von Linux-Smartphones (libcamera) bietet sie für die Kameras dieses Smartphones nicht an, es gibt also nichts einzuschalten. Eine Einstellungsdatei von Android behält deine Auswahl dafür."
+"The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.": "Die Kamerasoftware von Linux-Smartphones (libcamera) bietet sie für die Kameras dieses Smartphones nicht an, es gibt also nichts einzuschalten. Eine Einstellungsdatei von Android behält deine Auswahl dafür.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an."
 }

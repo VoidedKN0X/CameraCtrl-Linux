@@ -274,5 +274,8 @@
 "{n} shots over {time} make a {video} video at 30 fps.": "{n} foto's over {time} maken een video van {video} aan 30 fps.",
 "Maximum resolution, zero shutter lag, Ultra HDR, stabilisation and 10-bit video": "Maximale resolutie, opname zonder vertraging, Ultra HDR, stabilisatie en 10-bits video",
 "Not on this phone": "Niet op deze telefoon",
-"The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.": "De camerasoftware van Linux-telefoons (libcamera) biedt deze niet aan voor de camera's van deze telefoon, dus er valt niets in te schakelen. Een instellingenbestand van Android behoudt je keuzes ervoor."
+"The camera software of Linux phones (libcamera) doesn't offer these for this phone's cameras, so there's nothing to switch on. A settings file from Android keeps your choices for them.": "De camerasoftware van Linux-telefoons (libcamera) biedt deze niet aan voor de camera's van deze telefoon, dus er valt niets in te schakelen. Een instellingenbestand van Android behoudt je keuzes ervoor.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de pincode kon niet worden gecontroleerd. Probeer het opnieuw.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de vergrendeling staat nog aan. Probeer het opnieuw.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Wat deze telefoon bewaarde om je pincode mee te controleren is weg, dus geen enkele pincode kan nog worden gecontroleerd. Je pincode is niet fout. Met \"Pincode vergeten?\" begin je opnieuw."
 }
