@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-24)
+
+Settings no longer shows five switches that did nothing on a Linux phone (maximum resolution, zero shutter lag, Ultra HDR, stabilisation, 10-bit video). It now says in one place that this phone's cameras don't offer them. A settings file from Android keeps your choices.
+
 ## v1.0.11 (2026-12-23)
 
 When camera access is switched off, the message now names a setting that exists: the phone's settings, under Privacy.
