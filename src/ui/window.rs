@@ -9,6 +9,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib;
 
+use crate::i18n::t;
 use crate::camera::controller::Mode;
 use crate::data::lock;
 
@@ -133,6 +134,7 @@ impl Window {
         if lock::enabled() && lock::is_locked() {
             self.show_lock();
         }
+        tell_unreadable(&self.0.win);
         self.0.started.set(true);
     }
 
@@ -185,4 +187,16 @@ impl Window {
             c.set_active(true);
         }
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+/// Not behind the app lock: the note stays until it is unlocked (lock.rs asks again then).
+pub fn tell_unreadable(win: &adw::ApplicationWindow) {
+    if crate::ui::cover::shown(win) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::settings::path(), t("Settings: some are back to what they were at the start. Check them.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }

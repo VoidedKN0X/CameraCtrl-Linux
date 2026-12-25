@@ -3,6 +3,7 @@ pub mod camera;
 pub mod interval_run;
 pub mod cover;
 pub mod lock;
+pub mod unreadable;
 pub mod modes;
 pub mod scan_sheet;
 pub mod settings;
