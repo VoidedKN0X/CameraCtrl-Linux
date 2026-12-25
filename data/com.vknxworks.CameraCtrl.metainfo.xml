@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-25">
+      <description>
+        <p>Security: while CameraCtrl is locked, open menus and windows are hidden too. They come back when you unlock it.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-24">
       <description>
         <p>Settings no longer shows five switches that did nothing on a Linux phone (maximum resolution, zero shutter lag, Ultra HDR, stabilisation, 10-bit video). It now says in one place that this phone's cameras don't offer them. A settings file from Android keeps your choices.</p>
