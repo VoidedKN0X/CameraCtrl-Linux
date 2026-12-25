@@ -59,7 +59,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("CameraCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("CameraCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         // Closed screens and dialogs are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
         win.add_css_class("camera-window");
@@ -88,10 +89,8 @@ impl Window {
                 if lock::needs_unlock() {
                     me.show_lock();
                 }
-                // Only with the viewfinder on screen (not under Settings or You).
-                if let Some(c) = me.camera().filter(|_| me.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("camera")) {
-                    c.set_active(true);
-                }
+                lock::here();
+                me.resume();
             }
         });
         let this = Self(Rc::new(Inner { win, nav, toasts, launch: RefCell::new(launch), camera: RefCell::new(None), started: Cell::new(false) }));
@@ -155,13 +154,15 @@ impl Window {
     }
 
     pub fn show_lock(&self) {
-        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+        if crate::ui::cover::shown(&self.0.win) {
             return;
         }
         lock::lock();
         // Nothing of the app shows while it's locked: sheets and dialogs close, the camera too.
         let mut dialog = self.0.win.visible_dialog();
         while let Some(d) = dialog {
+            // (Hidden first: its closing would go on once the window is back, over the lock.)
+            d.set_visible(false);
             d.force_close();
             dialog = self.0.win.visible_dialog();
         }
@@ -173,7 +174,14 @@ impl Window {
 
     /// After unlocking.
     pub fn unlocked(&self) {
-        if let Some(c) = self.camera() {
+        self.resume();
+    }
+
+    /// The camera on: only unlocked and with the viewfinder on screen (not under Settings or You).
+    /// (The lock isn't a page: "camera" is still the visible page behind it.)
+    fn resume(&self) {
+        let locked = lock::enabled() && lock::is_locked();
+        if let Some(c) = self.camera().filter(|_| !locked && self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("camera")) {
             c.set_active(true);
         }
     }

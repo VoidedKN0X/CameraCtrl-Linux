@@ -11,6 +11,7 @@ use gtk::glib;
 use crate::data::lock::{self, PinResult, PIN_MAX, PIN_MIN};
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::cover::own;
 use crate::ui::widgets::*;
 use crate::ui::window::Window;
 
@@ -229,14 +230,11 @@ fn refused(r: PinResult) -> &'static str {
 
 /// The lock screen over the whole window, until the PIN or a fingerprint unlocks it.
 pub fn lock_screen(win: &Window) {
-    let page_cell: Rc<RefCell<Option<adw::NavigationPage>>> = Rc::new(RefCell::new(None));
     let done = {
-        let (w, pc) = (win.clone(), page_cell.clone());
+        let w = win.clone();
         Rc::new(move || {
             lock::unlocked();
-            if let Some(p) = pc.borrow().as_ref() {
-                close_page(w.nav(), p);
-            }
+            crate::ui::cover::hide(w.widget());
             w.unlocked();
         })
     };
@@ -285,34 +283,41 @@ pub fn lock_screen(win: &Window) {
     pad_cell.replace(Some(p.clone()));
     p.set_message(if lock::fingerprint_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.") } else { t("Enter your PIN") }, false);
     let w = win.clone();
-    p.bottom.append(&flat(t("Forgot PIN?"), move |_| forgot(&w)));
+    let pc = pad_cell.clone();
+    p.bottom.append(&flat(t("Forgot PIN?"), move |_| forgot(&w, pc.borrow().clone())));
     if lock::lockout_remaining() > 0 {
         lockout_ticker(&p);
     }
-    let page = adw::NavigationPage::builder().title(t("Locked")).tag("lock").child(&scrolled(&p.root)).can_pop(false).build();
-    page_cell.replace(Some(page.clone()));
-    win.nav().push(&page);
+    crate::ui::cover::show(win.widget(), &scrolled(&p.root));
     p.root.grab_focus();
     if let Some(fp) = fingerprint {
         glib::idle_add_local_once(move || fp());
     }
 }
 
+/// What went wrong, on the lock itself (the app's own messages are hidden with it).
+fn say(pad: &Option<Rc<Pad>>, text: &str) {
+    if let Some(p) = pad {
+        p.set_message(text, true);
+    }
+}
+
 /// "Forgot PIN?": the PIN can't be recovered, so CameraCtrl's settings are reset and the lock
 /// turned off (AppContainer.forgetEverything), after the phone's owner confirms with a fingerprint
 /// when one is set up. The photos and videos aren't touched.
-fn forgot(win: &Window) {
+fn forgot(win: &Window, pad: Option<Rc<Pad>>) {
     let w = win.clone();
-    confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. CameraCtrl will reset its settings and turn the app lock off. The photos and videos you took are in your library and aren't touched. If your phone has a screen lock, you'll confirm with it first."), t("Reset the app lock"), true, move || {
+    own(|| confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. CameraCtrl will reset its settings and turn the app lock off. The photos and videos you took are in your library and aren't touched. If your phone has a screen lock, you'll confirm with it first."), t("Reset the app lock"), true, move || {
         let w2 = w.clone();
+        let pad = pad.clone();
         rt::spawn_local(async move {
             // The phone's own password (polkit): without it anyone holding the unlocked phone could take the lock off here.
             if !crate::data::guard::phone_password().await {
-                w2.toast(t("Couldn't show the screen lock prompt"));
+                say(&pad, t("Couldn't show the screen lock prompt"));
                 return;
             }
             if !rt::run(lock::reset()).await {
-                w2.toast(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                say(&pad, t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                 return;
             }
             crate::data::settings::reset();
@@ -322,8 +327,9 @@ fn forgot(win: &Window) {
             lock::unlocked();
             crate::events::emit(crate::events::Event::Settings);
             w2.show_main();
+            crate::ui::cover::hide(w2.widget());
         });
-    });
+    }));
 }
 
 

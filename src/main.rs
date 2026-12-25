@@ -254,6 +254,10 @@ fn main() -> glib::ExitCode {
 
 fn activate(app: &adw::Application, mode: Option<Mode>, launch: Option<Launch>) {
     if let Some(w) = Window::current() {
+        // Locked before it's on the screen again, not once it is.
+        if data::lock::needs_unlock() {
+            w.show_lock();
+        }
         w.present();
         if let Some(m) = mode {
             w.open_mode(m);
