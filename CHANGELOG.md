@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-25)
+
+The keys of the PIN page stay in place while its text changes; at large text, taps could miss. The shutter sound now reaches the phone's feedback service, which refused it before. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. What a keyring that doesn't answer or a damaged file means for the app lock is told in the PIN page itself. Tested with a test picture instead of the real cameras; fingerprint not tried.
+
 ## v1.0.13 (2026-12-25)
 
 Security: while CameraCtrl is locked, open menus and windows are hidden too. They come back when you unlock it.

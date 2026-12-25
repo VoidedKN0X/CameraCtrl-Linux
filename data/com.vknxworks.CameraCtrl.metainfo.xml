@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-25">
+      <description>
+        <p>The keys of the PIN page stay in place while its text changes; at large text, taps could miss. The shutter sound now reaches the phone's feedback service, which refused it before. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. What a keyring that doesn't answer or a damaged file means for the app lock is told in the PIN page itself. Tested with a test picture instead of the real cameras; fingerprint not tried.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-25">
       <description>
         <p>Security: while CameraCtrl is locked, open menus and windows are hidden too. They come back when you unlock it.</p>
