@@ -543,7 +543,6 @@ impl Controller {
             return;
         }
         self.set(&Controls { set: ffi::SET_AF_MODE | ffi::SET_AF_TRIGGER, af_mode: 1, af_trigger: 0, ..Default::default() });
-        crate::app::feedback("camera-focus");
         if let Some(id) = self.0.af_reset.borrow_mut().take() {
             id.remove();
         }
