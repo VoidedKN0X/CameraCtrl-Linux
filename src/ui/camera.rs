@@ -1296,7 +1296,7 @@ impl CameraPage {
         let note = gtk::Label::builder().label(t("Easy there, Spielberg 🎬")).css_classes(["egg-note"]).halign(gtk::Align::Center).valign(gtk::Align::Start).wrap(true).justify(gtk::Justification::Center).build();
         layer.append(&note);
         self.0.egg_layer.add_overlay(&layer);
-        crate::app::haptic("button-pressed");
+        crate::app::haptic(crate::haptic::FIRM);
         // Still for 2.2 s, then a 0.5 s fade, then gone (also with animations turned off).
         let o = self.0.egg_layer.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(2200), move || {

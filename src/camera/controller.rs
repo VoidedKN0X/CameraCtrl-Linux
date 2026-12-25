@@ -1060,7 +1060,6 @@ impl Controller {
             busy.store(false, std::sync::atomic::Ordering::Relaxed);
             if let Some(s) = found {
                 if me.0.scan_on.get() && me.0.state.borrow().scanned.is_none() {
-                    crate::app::haptic("button-pressed");
                     me.update(|st| st.scanned = Some(s));
                 }
             }
