@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-26)
+
+CameraCtrl now says so when a setting can't be saved, for example because the phone's storage is full, also after importing a settings file. Long messages were cut off; now they wrap. After you left a PIN page without entering the PIN, Settings could show a switch, such as the one for the app lock or the fingerprint, in the wrong position until you opened the page again; now it shows what is really set. Turning on fingerprint unlock asks for your PIN first. Leaving the page while the PIN is being checked changes nothing. Tried on a Fairphone 6 with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
+
 ## v1.0.14 (2026-12-25)
 
 The keys of the PIN page stay in place while its text changes; at large text, taps could miss. The shutter sound now reaches the phone's feedback service, which refused it before. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. What a keyring that doesn't answer or a damaged file means for the app lock is told in the PIN page itself. Tested with a test picture instead of the real cameras; fingerprint not tried.
