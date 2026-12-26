@@ -285,5 +285,6 @@
 "Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
 "What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
 "Try again": "Réessayer",
-"Settings: some are back to what they were at the start. Check them.": "Réglages : certains sont revenus à leur état initial. Vérifiez-les."
+"Settings: some are back to what they were at the start. Check them.": "Réglages : certains sont revenus à leur état initial. Vérifiez-les.",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
 }

@@ -28,7 +28,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     build(win, &col);
     let page = sub_page(t("Settings"), "settings", &scrolled(&col));
     let (w, c) = (win.clone(), col.clone());
-    events::on(Event::Settings, &col, move || {
+    let again: Rc<dyn Fn()> = Rc::new(move || {
         let scroll = c.ancestor(gtk::ScrolledWindow::static_type()).and_then(|s| s.downcast::<gtk::ScrolledWindow>().ok()).map(|s| s.vadjustment().value());
         clear(&c);
         build(&w, &c);
@@ -41,6 +41,14 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             });
         }
     });
+    // Also when coming back from a PIN page: left without the PIN, or with the lock now on or off.
+    let (back, first) = (again.clone(), std::cell::Cell::new(true));
+    page.connect_showing(move |_| {
+        if !first.replace(false) {
+            back();
+        }
+    });
+    events::on(Event::Settings, &col, move || again());
     page
 }
 
@@ -199,9 +207,11 @@ pub fn import_file(w: &Window, p: &std::path::Path) {
             let body = f("The settings file from {date} changes these settings:\n\n{list}\n\nThe app lock and privacy settings stay as they are.", &[("date", &when), ("list", &names.join("\n"))]);
             let w2 = w.clone();
             confirm(w.widget(), t("Import settings?"), &body, t("Import"), false, move || {
-                settings::update(|s| *s = backup::applied(s, &b.settings));
+                let ok = settings::change(|s| *s = backup::applied(s, &b.settings)).1;
                 events::emit(Event::Settings);
-                w2.toast(t("Settings imported"));
+                if ok {
+                    w2.toast(t("Settings imported"));
+                }
             });
         }
     }
@@ -224,18 +234,30 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
         let fp = switch_row(t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), fp_on, {
             let w = win.clone();
             move |on| {
-                let w = w.clone();
-                rt::spawn_local(async move {
-                    if !on {
-                        rt::run(lock::disable_fingerprint()).await;
+                if !on {
+                    rt::spawn_local(async { rt::run(lock::disable_fingerprint()).await });
+                    return;
+                }
+                // (Left without the PIN: this page is built again, with the row off.)
+                let (w2, at) = (w.clone(), lock::locks());
+                crate::ui::lock::before_fingerprint(&w, Rc::new(move || {
+                    if lock::locks() != at {
                         return;
                     }
-                    let ok = lock::verify_fingerprint().await && rt::run(lock::enable_fingerprint()).await;
-                    if !ok {
-                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    // Confirm your fingerprint once before it can unlock.
+                    let w = w2.clone();
+                    w.toast(t("Touch the fingerprint sensor"));
+                    rt::spawn_local(async move {
+                        let ok = lock::verify_fingerprint_since(at).await && rt::run(lock::enable_fingerprint()).await;
+                        if lock::locks() != at {
+                            return;
+                        }
+                        if !ok {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
                         events::emit(Event::Settings);
-                    }
-                });
+                    });
+                }));
             }
         });
         if !fp_on {

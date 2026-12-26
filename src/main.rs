@@ -14,6 +14,7 @@ mod i18n;
 mod intact;
 mod interval;
 mod rt;
+mod saved;
 mod scan;
 mod theme;
 mod ui;

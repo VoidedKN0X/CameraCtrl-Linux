@@ -154,7 +154,7 @@ pub fn clean(mut s: Settings) -> Settings {
 fn read_file() -> Settings {
     let (s, state) = intact::load_checked::<Settings>(&path());
     if state == State::Damaged {
-        let _ = intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+        crate::saved::json(&s, |b| intact::write(&path(), b));
     }
     s
 }
@@ -170,15 +170,20 @@ pub fn load() -> Settings {
     s
 }
 
-/// Saves a change; returns the settings after it. A failing disk drops the change from the file
-/// but never closes the app.
+/// Saves a change; returns the settings after it. A failing disk drops the change from the file (which is said,
+/// saved.rs) but never closes the app.
 pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
+    change(f).0
+}
+
+/// As [update], and whether it was saved.
+pub fn change(f: impl FnOnce(&mut Settings)) -> (Settings, bool) {
     let mut s = load();
     f(&mut s);
     let s = clean(s);
     *CACHE.lock().unwrap() = Some(s.clone());
-    let _ = intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
-    s
+    let ok = crate::saved::json(&s, |b| intact::write(&path(), b));
+    (s, ok)
 }
 
 /// Back to the defaults ("Forgot PIN?").
