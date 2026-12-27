@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-27)
+
+Exporting your settings over an older file: when the new one can't be saved, for example because the folder can't be written, the old file now stays whole. On the interval page the chosen value could end up outside the screen after a tap; it now stays in view, also when you open the page again. Fingerprint unlock: only the fingers that are enrolled when you turn it on open the app; after one is added or removed the app asks for your PIN. If you already use it, the app asks for your PIN once after this update. When you leave Settings while the app waits for your finger, the reader is given back and nothing is turned on. If the app locks while you change your PIN, it asks for the current PIN again. At large text, the buttons, the version line, your phone's name on the profile page and the PIN keys now fit the screen. Tried on a Fairphone 6 (the update, the lock, the interval page, large text) and on a PC with the phone's system (the export, all languages), with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
+
 ## v1.0.15 (2026-12-26)
 
 CameraCtrl now says so when a setting can't be saved, for example because the phone's storage is full, also after importing a settings file. Long messages were cut off; now they wrap. After you left a PIN page without entering the PIN, Settings could show a switch, such as the one for the app lock or the fingerprint, in the wrong position until you opened the page again; now it shows what is really set. Turning on fingerprint unlock asks for your PIN first. Leaving the page while the PIN is being checked changes nothing. Tried on a Fairphone 6 with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
