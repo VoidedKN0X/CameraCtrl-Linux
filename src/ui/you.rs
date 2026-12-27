@@ -54,14 +54,16 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     card.set_margin_top(10);
     card.set_margin_bottom(14);
     card.set_margin_start(4);
-    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).build();
+    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).valign(gtk::Align::Center).build();
     let i = icon("cameractrl-phone-symbolic", 30, &[]);
     i.set_hexpand(true);
     tile.append(&i);
     card.append(&tile);
     let who = vbox(4);
     who.set_valign(gtk::Align::Center);
-    who.append(&gtk::Label::builder().label(device_name()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["you-name"]).build());
+    let name = gtk::Label::builder().label(device_name()).xalign(0.0).wrap(true).css_classes(["you-name"]).build();
+    crate::ui::fit::number(&name, 130);
+    who.append(&name);
     who.append(&label(t("Offline · nothing leaves this phone"), &["mono", "dim-label"]));
     card.append(&who);
     col.append(&card);
@@ -87,7 +89,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let w = win.clone();
     foot.append(&wide_button("cameractrl-heart-symbolic", t("Support CameraCtrl"), true, move || open_uri(w.widget(), SPONSOR_URL)));
     foot.append(&gtk::Label::builder().label(t("Google-free · Telemetry-free · arm64").to_uppercase()).justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
-    foot.append(&gtk::Label::builder().label(f("CameraCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["mono", "dim-label"]).build());
+    foot.append(&gtk::Label::builder().label(f("CameraCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).justify(gtk::Justification::Center).wrap(true).css_classes(["mono", "dim-label"]).build());
     col.append(&foot);
 
     let tv = adw::ToolbarView::new();

@@ -57,5 +57,6 @@
 "Try again": "Erneut versuchen",
 "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
- "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor"
+ "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut."
 }

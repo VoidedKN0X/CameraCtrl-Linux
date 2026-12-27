@@ -2,6 +2,7 @@
 pub mod camera;
 pub mod interval_run;
 pub mod cover;
+pub mod fit;
 pub mod lock;
 pub mod unreadable;
 pub mod modes;

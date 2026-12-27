@@ -173,7 +173,7 @@ app, so the screen goes black instead. **Android's "add network" screen** for Wi
 NetworkManager, which asks for authorisation itself. **The share sheet**: Phosh has none, so Share opens the
 code's text in an app you pick. **Tap to focus on a spot**: libcamera's software ISP focuses on the middle
 of the picture, so a tap starts a focus scan there. **The phone's screen lock for "Forgot PIN?"**: there is
-no API for apps to ask for it; with a fingerprint set up, it's asked for instead. **Per-app language** is an
+no API for apps to ask for it, so the system asks for your phone's password instead (polkit). **Per-app language** is an
 Android setting; CameraCtrl follows the phone's language. **The colour from the wallpaper** is the phone's
 accent colour (libadwaita's): Phosh has no Material You palette, so every tone is worked out from that one
 colour, as CameraCtrl for Android does from its own orange. **The app icon** is the Android one on its dark

@@ -124,6 +124,34 @@ fn pill(text: &str, active: bool, enabled: bool, on: impl Fn() + 'static) -> gtk
     b
 }
 
+/// A row that scrolls sideways on a narrow phone: the chosen one is always shown whole (SCAN sat half off the edge, and
+/// "10 min" out of sight after a tap on it). Done after the new buttons have their places, on the second frame.
+fn show_chosen(row: &gtk::Box) {
+    let ticks = Cell::new(0u8);
+    row.add_tick_callback(move |row, _| {
+        ticks.set(ticks.get() + 1);
+        if ticks.get() < 2 {
+            return glib::ControlFlow::Continue;
+        }
+        let sw = row.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>();
+        let mut c = row.first_child();
+        while let (Some(ch), Some(sw)) = (c.clone(), sw.as_ref()) {
+            if ch.has_css_class("active") {
+                if let Some(b) = ch.compute_bounds(row) {
+                    let adj = sw.hadjustment();
+                    let (x0, x1, page) = (b.x() as f64, (b.x() + b.width()) as f64, adj.page_size());
+                    if x0 < adj.value() || x1 > adj.value() + page {
+                        adj.set_value(((x0 + x1 - page) / 2.0).clamp(adj.lower(), (adj.upper() - page).max(adj.lower())));
+                    }
+                }
+                break;
+            }
+            c = ch.next_sibling();
+        }
+        glib::ControlFlow::Break
+    });
+}
+
 fn icon_toggle(icon: &str, label: &str, active: bool, badge: Option<String>, on: impl Fn() + 'static) -> gtk::Widget {
     let b = gtk::Button::builder().css_classes(["cam-icon"]).tooltip_text(label).build();
     b.update_property(&[gtk::accessible::Property::Label(label)]);
@@ -1118,31 +1146,7 @@ impl CameraPage {
             });
             self.0.modes.append(&b);
         }
-        // The row scrolls sideways on a narrow phone: the chosen mode is always shown whole (SCAN sat
-        // half off the edge). Done after the new buttons have their places, on the second frame.
-        let ticks = Cell::new(0u8);
-        self.0.modes.add_tick_callback(move |modes, _| {
-            ticks.set(ticks.get() + 1);
-            if ticks.get() < 2 {
-                return glib::ControlFlow::Continue;
-            }
-            let sw = modes.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>();
-            let mut c = modes.first_child();
-            while let (Some(ch), Some(sw)) = (c.clone(), sw.as_ref()) {
-                if ch.has_css_class("active") {
-                    if let Some(b) = ch.compute_bounds(modes) {
-                        let adj = sw.hadjustment();
-                        let (x0, x1, page) = (b.x() as f64, (b.x() + b.width()) as f64, adj.page_size());
-                        if x0 < adj.value() || x1 > adj.value() + page {
-                            adj.set_value(((x0 + x1 - page) / 2.0).clamp(adj.lower(), (adj.upper() - page).max(adj.lower())));
-                        }
-                    }
-                    break;
-                }
-                c = ch.next_sibling();
-            }
-            glib::ControlFlow::Break
-        });
+        show_chosen(&self.0.modes);
     }
 
     fn build_shutter_row(&self) {
@@ -1563,18 +1567,23 @@ impl CameraPage {
         let b = vbox(2);
         b.set_margin_top(4);
         b.set_margin_bottom(4);
+        // (As wide as the longest of the three: "SPEICHERN" touched its first choice.)
+        let names = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
         let choice_row = |label: &str, items: Vec<gtk::Button>| {
             let r = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             let l = ink_label(label, &["cam-dim", "caption"]);
             l.set_width_chars(8);
             l.set_xalign(0.0);
             l.set_margin_start(16);
+            l.set_margin_end(8);
+            names.add_widget(&l);
             r.append(&l);
             let inner = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             inner.set_margin_end(16);
             for i in items {
                 inner.append(&i);
             }
+            show_chosen(&inner);
             r.append(&gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).hexpand(true).child(&inner).build());
             r
         };
