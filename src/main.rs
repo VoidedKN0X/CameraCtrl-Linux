@@ -126,6 +126,10 @@ fn quit_on_term() {
 }
 
 fn main() -> glib::ExitCode {
+    // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app
+    // wouldn't open.
+    let context = gtk::glib::MainContext::default();
+    let _main = context.acquire();
     // Test runs get folders of their own before anything reads XDG.
     data::paths::init_test_dirs();
     let args: Vec<String> = std::env::args().collect();
