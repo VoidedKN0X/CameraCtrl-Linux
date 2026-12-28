@@ -57,7 +57,7 @@ pub fn build(_win: &Window, root: &gtk::Box) {
     col.append(&stats);
     let so_far = gtk::Label::builder().xalign(0.0).css_classes(["cam-dim"]).visible(st.cfg.video).build();
     col.append(&so_far);
-    let finishing = gtk::Label::builder().label(t("Finishing the timelapse video…")).xalign(0.0).css_classes(["cam-ink"]).visible(false).build();
+    let finishing = gtk::Label::builder().label(t("Finishing the timelapse video…")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["cam-ink"]).visible(false).build();
     col.append(&finishing);
     let buttons = gtk::Box::builder().spacing(12).homogeneous(true).build();
     let dim = gtk::Button::builder().label(t("Dim screen")).css_classes(["outline-button"]).build();

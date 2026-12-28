@@ -96,6 +96,13 @@ fn now_ms() -> i64 {
     glib::monotonic_time() / 1000
 }
 
+/// A panel over the shutter gives way to the picture and the shutter: it scrolls when it is high (large text, or the phone
+/// on its side), instead of pushing them off the screen.
+fn panel_scroll(child: &gtk::Widget) -> gtk::ScrolledWindow {
+    // (External: the room a scrollbar asks for pushed the modes off the screen on its side.)
+    gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vscrollbar_policy(gtk::PolicyType::External).propagate_natural_height(true).max_content_height(300).child(child).build()
+}
+
 fn ink_label(text: &str, classes: &[&str]) -> gtk::Label {
     let l = gtk::Label::new(Some(text));
     for c in classes {
@@ -269,11 +276,16 @@ impl CameraPage {
         let modes_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&modes).margin_bottom(12).build();
         let root = vbox(0);
         root.append(&top_bar);
-        root.append(&aspect);
-        root.append(&lens_row);
-        root.append(&panel);
-        root.append(&shutter_row);
-        root.append(&modes_scroll);
+        // The picture above its controls; next to them in a low window (a phone on its side, where it was a stamp).
+        let controls = vbox(0);
+        controls.set_valign(gtk::Align::Center);
+        controls.append(&lens_row);
+        controls.append(&panel);
+        controls.append(&shutter_row);
+        controls.append(&modes_scroll);
+        let picture = vbox(0);
+        picture.append(&aspect);
+        root.append(&crate::ui::beside::picture_and_controls(&picture, &controls, 0, || {}));
         stack.add_named(&root, Some("camera"));
 
         // Another app's photo: Retake or Use photo.
@@ -1318,9 +1330,9 @@ impl CameraPage {
         if self.0.pro.get() && mode != Mode::Scan {
             panel.append(&self.pro_panel(lens));
         } else if mode == Mode::Night {
-            panel.append(&self.night_panel(s));
+            panel.append(&panel_scroll(&self.night_panel(s)));
         } else if mode == Mode::Interval {
-            panel.append(&self.interval_panel(s));
+            panel.append(&panel_scroll(&self.interval_panel(s)));
         }
     }
 
