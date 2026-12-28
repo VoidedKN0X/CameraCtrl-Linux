@@ -4,6 +4,14 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-28)
+
+with the phone on its side the controls stand beside the picture, so the picture keeps its height and the shutter is always in reach. Long buttons and answers are shown whole at a large text size.
+
+**Fixed:** the app PIN survives a change of the phone's keyring service (from gnome-keyring to oo7). Before, a PIN changed after such a switch could end up in the keyring twice. Also closed: in rare cases a check at the start could keep the app from opening (seen in another Ctrl app, not in this one).
+
+Checked on a Fairphone 6 with a test picture in place of the camera: a photo, large text, update from 1.0.16 with a PIN, PIN changed, old PIN refused. The pages on their side, and a photo and a video while turning, were checked on a PC with the phone's system.
+
 ## v1.0.16 (2026-12-27)
 
 Exporting your settings over an older file: when the new one can't be saved, for example because the folder can't be written, the old file now stays whole. On the interval page the chosen value could end up outside the screen after a tap; it now stays in view, also when you open the page again. Fingerprint unlock: only the fingers that are enrolled when you turn it on open the app; after one is added or removed the app asks for your PIN. If you already use it, the app asks for your PIN once after this update. When you leave Settings while the app waits for your finger, the reader is given back and nothing is turned on. If the app locks while you change your PIN, it asks for the current PIN again. At large text, the buttons, the version line, your phone's name on the profile page and the PIN keys now fit the screen. Tried on a Fairphone 6 (the update, the lock, the interval page, large text) and on a PC with the phone's system (the export, all languages), with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
