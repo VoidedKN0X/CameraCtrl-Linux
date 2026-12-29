@@ -71,14 +71,17 @@ Part of the Ctrl series by VKNXWorks.
 - **App lock** with its own PIN (stretched with 600,000 rounds of PBKDF2, the key kept in the keyring) and
   optional fingerprint unlock (fprintd), lock again after a time away, "Forgot PIN?" reset
 - **English, Dutch, French and German**, following the phone's language
-- **Ctrl Tonal look**, as in CameraCtrl 0.11 for Android: an always-black viewfinder, and pages built from
+- **Ctrl Tonal look**, as in CameraCtrl for Android: an always-black viewfinder, and pages built from
   deep tones of one colour family (soft light ones in light mode), with settings lists as solid rounded
-  blocks one tone above the background, icons in small tiles, accent switches that tick through feedbackd,
+  blocks one tone above the background, icons in small tiles, accent switches,
   square back buttons and the system fonts only (the phone's monospace font for labels and numbers). Dark
   and light follow Phosh's dark-style setting or your choice (System, Light, Dark, Black). **Colour from
   wallpaper** (on by default) takes the tones from the phone's accent colour, otherwise from CameraCtrl's
   orange; **Reduce transparency** is kept for settings files and the other Ctrl apps (CameraCtrl has no
   see-through panels)
+- **Short vibrations** when you flip a switch or type your PIN; a firmer one after a wrong PIN. They
+  follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has no switch
+  of its own for them.
 - **A hidden easter egg**: tap the shutter ten times in quick succession (the photos are still taken)
 - **App-grid shortcuts:** long-press the icon for Take a photo, Record a video, Scan a code, Night photo and
   Interval shooting (also `cameractrl --photo|--video|--scan|--night|--interval`)
