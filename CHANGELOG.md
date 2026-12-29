@@ -4,6 +4,14 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-29)
+
+HEVC videos can be recorded on phones and PCs without an encoder chip for it. Before, CameraCtrl said "Couldn't save. Try again." there and recorded nothing. Where there is no HEVC encoder at all, it records H.264 as before.
+
+**Better:** in very low windows, such as on a phone on its side, the pages scroll to their end.
+
+Checked on a Fairphone 6 with a test picture instead of the camera and a test build of the same code: update from 1.0.17 with a PIN, a wrong PIN refused, a short video, large text. On a PC with the phone's system: an HEVC video in 4K with the right colours and length that plays, H.264 without the HEVC encoder, the pages on their side and upright in two text sizes. Not tried: the real camera, turning the phone itself and a real finger with this version.
+
 ## v1.0.17 (2026-12-28)
 
 with the phone on its side the controls stand beside the picture, so the picture keeps its height and the shutter is always in reach. Long buttons and answers are shown whole at a large text size.
