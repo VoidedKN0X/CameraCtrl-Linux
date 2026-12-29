@@ -29,7 +29,8 @@ fn encoder(hevc: bool, bitrate: u64, w: u32, h: u32) -> Option<String> {
             return Some(format!("v4l2h265enc {hw_ctrl} ! h265parse"));
         }
         if have("x265enc") {
-            return Some(format!("x265enc speed-preset=ultrafast bitrate={kbps} ! h265parse"));
+            // (It takes I420 only; the camera gives NV12.)
+            return Some(format!("videoconvert ! video/x-raw,format=I420 ! x265enc speed-preset=ultrafast bitrate={kbps} ! h265parse"));
         }
     }
     if have("v4l2h264enc") {

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod beside;
+pub mod calm;
 pub mod camera;
 pub mod interval_run;
 pub mod cover;
 pub mod fit;
+pub mod room;
 pub mod lock;
 pub mod unreadable;
 pub mod modes;
