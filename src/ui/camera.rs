@@ -1328,7 +1328,7 @@ impl CameraPage {
         clear(panel);
         let mode = self.0.mode.get();
         if self.0.pro.get() && mode != Mode::Scan {
-            panel.append(&self.pro_panel(lens));
+            panel.append(&panel_scroll(&self.pro_panel(lens)));
         } else if mode == Mode::Night {
             panel.append(&panel_scroll(&self.night_panel(s)));
         } else if mode == Mode::Interval {
@@ -1341,7 +1341,9 @@ impl CameraPage {
         let b = vbox(4);
         b.set_margin_start(16);
         b.set_margin_end(16);
-        let tabs = gtk::Box::builder().homogeneous(true).build();
+        // (Five equal ones were wider than the screen in German, and with large text in every language: the button to the
+        // settings and half the shutter were off it. They scroll sideways when there is no room.)
+        let tabs = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         let tab = self.0.pro_tab.get();
         for (pt, name) in [(ProTab::Iso, t("ISO")), (ProTab::Shutter, t("SHUTTER")), (ProTab::Focus, t("FOCUS")), (ProTab::Wb, t("WB")), (ProTab::Ev, t("EV"))] {
             let value = match pt {
@@ -1357,8 +1359,13 @@ impl CameraPage {
                 n.add_css_class("active");
             }
             col.append(&n);
-            col.append(&ink_label(&value, &["cam-pro-value"]));
-            let btn = gtk::Button::builder().child(&col).css_classes(["cam-pro-tab"]).build();
+            let v = ink_label(&value, &["cam-pro-value"]);
+            v.set_width_chars(6);
+            col.append(&v);
+            let btn = gtk::Button::builder().child(&col).css_classes(["cam-pro-tab"]).hexpand(true).build();
+            if pt == tab {
+                btn.add_css_class("active");
+            }
             let w = self.downgrade();
             btn.connect_clicked(move |_| {
                 if let Some(me) = upgrade(&w) {
@@ -1368,7 +1375,8 @@ impl CameraPage {
             });
             tabs.append(&btn);
         }
-        b.append(&tabs);
+        b.append(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::External).vscrollbar_policy(gtk::PolicyType::Never).css_classes(["cam-pills"]).child(&tabs).build());
+        show_chosen(&tabs);
         let note = |text: &str| {
             let l = ink_label(text, &["cam-dim"]);
             l.set_wrap(true);
@@ -1392,7 +1400,7 @@ impl CameraPage {
             ProTab::Iso | ProTab::Shutter => {
                 let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
                 let w = self.downgrade();
-                row.append(&pill(t("AUTO"), m.auto, true, move || {
+                let auto = pill(t("AUTO"), m.auto, true, move || {
                     if let Some(me) = upgrade(&w) {
                         let mut m = me.0.ctl.manual();
                         m.auto = !m.auto;
@@ -1407,7 +1415,8 @@ impl CameraPage {
                         me.0.ctl.set_manual(m);
                         me.rebuild();
                     }
-                }));
+                });
+                row.append(&auto);
                 let (lo, hi, value) = if tab == ProTab::Iso {
                     let r = lens.iso.unwrap();
                     (r.0 as f64, r.1 as f64, m.iso as f64)
@@ -1423,6 +1432,7 @@ impl CameraPage {
                     let v = lo * (hi / lo).powf(sc.value());
                     let mut m = me.0.ctl.manual();
                     m.auto = false;
+                    auto.remove_css_class("active");
                     if tab == ProTab::Iso {
                         m.iso = v.round() as i32;
                     } else {
@@ -1438,14 +1448,15 @@ impl CameraPage {
                 let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
                 let w = self.downgrade();
                 let lmax = lens.lens_max;
-                row.append(&pill(t("AF"), m.focus.is_none(), true, move || {
+                let af = pill(t("AF"), m.focus.is_none(), true, move || {
                     if let Some(me) = upgrade(&w) {
                         let mut m = me.0.ctl.manual();
                         m.focus = if m.focus.is_none() { Some(me.0.ctl.meta().lens.max(0.0).min(lmax)) } else { None };
                         me.0.ctl.set_manual(m);
                         me.rebuild();
                     }
-                }));
+                });
+                row.append(&af);
                 let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, lens.lens_max.max(1.0) as f64, 1.0);
                 scale.set_hexpand(true);
                 scale.set_draw_value(false);
@@ -1458,6 +1469,7 @@ impl CameraPage {
                     let mut m = me.0.ctl.manual();
                     let was_af = m.focus.is_none();
                     m.focus = Some(sc.value() as f32);
+                    af.remove_css_class("active");
                     set(m);
                     if was_af {
                         me.refresh_pro_values();
@@ -1485,6 +1497,7 @@ impl CameraPage {
                     }));
                 }
                 b.append(&gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&row).build());
+                show_chosen(&row);
             }
             ProTab::Ev => {
                 if lens.ev.is_none() || !m.auto {
@@ -1517,8 +1530,10 @@ impl CameraPage {
     fn refresh_pro_values(&self) {
         let Some(lens) = self.lens() else { return };
         let m = self.0.ctl.manual();
-        let Some(panel) = self.0.panel.first_child() else { return };
-        let Some(tabs) = panel.first_child() else { return };
+        // (Panel and tabs each stand in a ScrolledWindow, with a Viewport between.)
+        let inside = |w: Option<gtk::Widget>| w.and_downcast::<gtk::ScrolledWindow>().and_then(|s| s.child()).and_then(|v| v.first_child());
+        let Some(panel) = inside(self.0.panel.first_child()) else { return };
+        let Some(tabs) = inside(panel.first_child()) else { return };
         let values = [
             if m.auto { t("AUTO").to_string() } else { m.iso.to_string() },
             if m.auto { t("AUTO").to_string() } else { shutter_label(m.exposure_us) },
