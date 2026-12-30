@@ -132,7 +132,7 @@ pub fn add_network(win: &Window, v: glib::Variant) {
 
 pub fn show(win: &Window, found: &Scanned, on_dismiss: Rc<dyn Fn()>) {
     let content = found.content.clone();
-    let d = adw::Dialog::builder().content_width(480).title(t("Scan")).build();
+    let d = adw::Dialog::builder().content_width(crate::ui::widgets::sheet_width(win.widget())).title(t("Scan")).build();
     let col = vbox(6);
     col.set_margin_start(20);
     col.set_margin_end(20);
