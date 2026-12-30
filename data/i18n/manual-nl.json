@@ -1,5 +1,7 @@
 {
  "A line that stays level with the horizon; it turns orange when the phone is straight": "Een lijn die waterpas met de horizon blijft; ze wordt oranje als de telefoon recht is",
+ "Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+ "Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd.",
  "Adds the network to the phone's Wi-Fi networks (NetworkManager); the phone may ask for your password first. It connects when the network is in range.": "Voegt het netwerk toe aan de wifi-netwerken van je telefoon (NetworkManager); je telefoon kan eerst om je wachtwoord vragen. Hij maakt verbinding zodra het netwerk binnen bereik is.",
  "BKT": "BKT",
  "BKT {n}×±{step}": "BKT {n}×±{step}",

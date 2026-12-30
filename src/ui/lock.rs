@@ -55,6 +55,17 @@ impl Pad {
             self.message.add_css_class("dim-label");
         }
     }
+    /// Back to where the text is: on its side the page is longer than the window, and who had scrolled down to the last digits
+    /// saw neither the dots nor "Wrong PIN". (Once after a try and at a new step, never from the countdown: the page would go
+    /// up every second.)
+    fn to_top(&self) {
+        if let Some(v) = self.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+            v.set_scroll_to_focus(false);
+            if let Some(a) = v.vadjustment() {
+                a.set_value(0.0);
+            }
+        }
+    }
     fn set_enabled(&self, on: bool) {
         for k in self.keys.borrow().iter() {
             k.set_sensitive(on);
@@ -169,28 +180,48 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     }
     // A hardware keyboard works too.
     let keys = gtk::EventControllerKey::new();
+    // (Before the button that has the focus: Enter typed that digit instead of giving the PIN.)
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let (p2, s) = (p.clone(), on_submit.clone());
     keys.connect_key_pressed(move |_, key, _, _| {
+        use gtk::gdk::Key;
+        // (Off while a PIN is checked and after too many tries, as the buttons are.)
+        let on = p2.ok.is_sensitive();
         if let Some(c) = key.to_unicode().filter(|c| c.is_ascii_digit()) {
-            if p2.pin.borrow().len() < PIN_MAX {
+            if on && p2.pin.borrow().len() < PIN_MAX {
                 p2.pin.borrow_mut().push(c);
+                // (After "Forgot PIN?" and Cancel that button has the focus: Enter is for the PIN again.)
+                if p2.bottom.focus_child().is_some() {
+                    p2.root.grab_focus();
+                }
                 p2.show_pin();
             }
-        } else if key == gtk::gdk::Key::BackSpace {
-            p2.pin.borrow_mut().pop();
-            p2.show_pin();
-        } else if key == gtk::gdk::Key::Return || key == gtk::gdk::Key::KP_Enter {
+        } else if key == Key::BackSpace {
+            if on {
+                p2.pin.borrow_mut().pop();
+                p2.show_pin();
+            }
+        } else if key == Key::Return || key == Key::KP_Enter {
+            if p2.finger.has_focus() || p2.bottom.focus_child().is_some() {
+                return glib::Propagation::Proceed;
+            }
             let pin = p2.pin.borrow().clone();
-            if pin.len() >= PIN_MIN {
+            if on && pin.len() >= PIN_MIN {
                 s(pin);
             }
         } else {
+            if matches!(key, Key::Tab | Key::ISO_Left_Tab | Key::Up | Key::Down | Key::Left | Key::Right) {
+                if let Some(v) = p2.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+                    v.set_scroll_to_focus(true);
+                }
+            }
             return glib::Propagation::Proceed;
         }
         glib::Propagation::Stop
     });
     p.root.add_controller(keys);
     p.root.set_focusable(true);
+    keep_keys(&p.root);
     SHOWN_PAD.with(|s| s.replace(Some((Rc::downgrade(&p), on_submit.clone()))));
     p.show_pin();
     // For checking on a device: CAMERACTRL_PIN=<pin> enters that PIN on every pad (twice for a
@@ -211,6 +242,41 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
         });
     }
     p
+}
+
+/// A hardware keyboard goes on typing here when nothing has the focus any more: a button that can't be pressed for a while
+/// loses it, and what opens under the lock can take it away.
+fn keep_keys(root: &gtk::Box) {
+    let watched: Rc<Cell<Option<(gtk::Window, glib::SignalHandlerId)>>> = Rc::default();
+    let w2 = watched.clone();
+    root.connect_map(move |root| {
+        let Some(win) = root.root().and_downcast::<gtk::Window>() else { return };
+        let root = root.downgrade();
+        let id = win.connect_focus_widget_notify(move |_| {
+            let root = root.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(root) = root.upgrade().filter(|r| r.is_mapped() && r.root().is_some_and(|w| w.focus().is_none())) {
+                    root.grab_focus();
+                }
+            });
+        });
+        w2.set(Some((win, id)));
+    });
+    root.connect_unmap(move |_| {
+        if let Some((win, id)) = watched.take() {
+            win.disconnect(id);
+        }
+    });
+}
+
+/// Turned on its side while locked the page went to its end: it had followed the focus, which is on the whole page. The dots
+/// and "Wrong PIN" were out of sight. (The first Tab or arrow key makes it follow again: "Forgot PIN?" is at the end.)
+fn still_page(root: &gtk::Box) -> gtk::ScrolledWindow {
+    let s = scrolled(root);
+    if let Some(v) = s.child().and_downcast::<gtk::Viewport>() {
+        v.set_scroll_to_focus(false);
+    }
+    s
 }
 
 fn lockout_ticker(p: &Rc<Pad>) {
@@ -358,6 +424,7 @@ pub fn lock_screen(win: &Window) {
                         p2.set_enabled(true);
                         p2.set_message(refused(r), true);
                         crate::haptic::haptic(crate::app::app_id(), crate::haptic::FIRM);
+                        p2.to_top();
                         if lock::lockout_remaining() > 0 {
                             lockout_ticker(&p2);
                         }
@@ -387,12 +454,16 @@ pub fn lock_screen(win: &Window) {
     }
     p.set_message(if lock::fingerprint_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.") } else { t("Enter your PIN") }, false);
     let w = win.clone();
-    let pc = pad_cell.clone();
-    p.bottom.append(&flat(t("Forgot PIN?"), move |_| forgot(&w, pc.borrow().clone())));
+    let p2 = Rc::downgrade(&p);
+    p.bottom.append(&flat(t("Forgot PIN?"), move |_| {
+        if let Some(p) = p2.upgrade() {
+            forgot(&w, &p);
+        }
+    }));
     if lock::lockout_remaining() > 0 {
         lockout_ticker(&p);
     }
-    crate::ui::cover::show(win.widget(), &scrolled(&p.root));
+    crate::ui::cover::show(win.widget(), &still_page(&p.root));
     p.root.grab_focus();
     if use_fp {
         // Asked while this page shows in the window in front, and at no other time.
@@ -435,13 +506,6 @@ pub fn lock_screen(win: &Window) {
     }
 }
 
-/// What went wrong, on the lock itself (the app's own messages are hidden with it).
-fn say(pad: &Option<Rc<Pad>>, text: &str) {
-    if let Some(p) = pad {
-        p.set_message(text, true);
-    }
-}
-
 /// True while the page that shows now stays in front: a question to the reader belongs to that page, and ends with it.
 pub fn page_stays(win: &Window) -> impl Fn() -> bool + 'static {
     let nav = win.nav().clone();
@@ -461,22 +525,40 @@ pub async fn turn_on_fingerprint(win: &Window, at: u32) -> bool {
     still() && rt::run(lock::enable_fingerprint(fingers)).await
 }
 
+/// "Forgot PIN?" erases only for the phone's owner: asks for the phone's own password (its polkit prompt). False: nothing
+/// may be erased. It was refused or closed, the phone can't ask, or the app was unlocked meanwhile.
+async fn owner_agrees(win: &Window, pad: &Pad) -> bool {
+    pad.set_enabled(false);
+    pad.set_message(t("Confirm with your phone's password"), false);
+    let at = lock::locks();
+    let yes = crate::data::guard::phone_password().await;
+    pad.set_enabled(lock::lockout_remaining() == 0);
+    // (A finger or the PIN may have opened it while the prompt was there; locked again, it asks anew.)
+    if !crate::ui::cover::shown(win.widget()) || lock::locks() != at || !pad.root.is_mapped() {
+        return false;
+    }
+    if !yes {
+        pad.set_message(t("Couldn't confirm it's you. Nothing was deleted."), true);
+        pad.to_top();
+    }
+    yes
+}
+
 /// "Forgot PIN?": the PIN can't be recovered, so CameraCtrl's settings are reset and the lock
 /// turned off (AppContainer.forgetEverything), after the phone's owner confirms with the
 /// phone's password (polkit). The photos and videos aren't touched.
-fn forgot(win: &Window, pad: Option<Rc<Pad>>) {
-    let w = win.clone();
+fn forgot(win: &Window, pad: &Rc<Pad>) {
+    let (w, pad) = (win.clone(), pad.clone());
     own(|| confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. CameraCtrl will reset its settings and turn the app lock off. The photos and videos you took are in your library and aren't touched. If your phone has a screen lock, you'll confirm with it first."), t("Reset the app lock"), true, move || {
         let w2 = w.clone();
         let pad = pad.clone();
         rt::spawn_local(async move {
             // The phone's own password (polkit): without it anyone holding the unlocked phone could take the lock off here.
-            if !crate::data::guard::phone_password().await {
-                say(&pad, t("Couldn't show the screen lock prompt"));
+            if !owner_agrees(&w2, &pad).await {
                 return;
             }
             if !rt::run(lock::reset()).await {
-                say(&pad, t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                pad.set_message(t("This phone's keyring didn't answer, so the lock is still on. Try again."), true);
                 return;
             }
             crate::data::settings::reset();
@@ -614,10 +696,12 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                             } else {
                                 step.set(1);
                                 p2.set_message(&intro, false);
+                                p2.to_top();
                             }
                         } else {
                             p2.set_message(refused(r), true);
                             crate::haptic::haptic(crate::app::app_id(), crate::haptic::FIRM);
+                            p2.to_top();
                             if lock::lockout_remaining() > 0 {
                                 lockout_ticker(&p2);
                             }
@@ -629,11 +713,13 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                     if lock::too_easy(&pin) {
                         p.set_message(t("Too easy to guess. Try a less obvious PIN."), true);
                         crate::haptic::haptic(crate::app::app_id(), crate::haptic::FIRM);
+                        p.to_top();
                         return;
                     }
                     first.replace(pin);
                     step.set(2);
                     p.set_message(t("Enter the same PIN again"), false);
+                    p.to_top();
                 }
                 _ => {
                     p.clear();
@@ -642,6 +728,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
                         step.set(1);
                         p.set_message(t("The PINs didn't match. Start again."), true);
                         crate::haptic::haptic(crate::app::app_id(), crate::haptic::FIRM);
+                        p.to_top();
                         return;
                     }
                     do_finish(pin, lock::locks());
@@ -659,7 +746,7 @@ fn flow_page(win: &Window, title: &str, intro: String, verify_current: bool, ver
     let page = adw::NavigationPage::builder().title(title).child(&{
         let tv = adw::ToolbarView::new();
         tv.add_top_bar(&BackBar::new(title, None, None).hb);
-        tv.set_content(Some(&scrolled(&p.root)));
+        tv.set_content(Some(&still_page(&p.root)));
         tv
     }).build();
     page_cell.replace(Some(page.clone()));

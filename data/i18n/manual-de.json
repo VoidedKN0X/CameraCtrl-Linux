@@ -1,5 +1,7 @@
 {
  "A line that stays level with the horizon; it turns orange when the phone is straight": "Eine Linie, die waagerecht zum Horizont bleibt; sie wird orange, wenn das Smartphone gerade ist",
+ "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+ "Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht.",
  "Adds the network to the phone's Wi-Fi networks (NetworkManager); the phone may ask for your password first. It connects when the network is in range.": "Fügt das Netzwerk zu den WLAN-Netzwerken des Smartphones hinzu (NetworkManager); das Smartphone fragt eventuell zuerst nach deinem Passwort. Es verbindet sich, sobald das Netzwerk in Reichweite ist.",
  "BKT": "BKT",
  "BKT {n}×±{step}": "BKT {n}×±{step}",
