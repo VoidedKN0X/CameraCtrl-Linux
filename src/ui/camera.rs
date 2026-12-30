@@ -300,7 +300,8 @@ impl CameraPage {
         note.set_wrap(true);
         note.set_justify(gtk::Justification::Center);
         bar.append(&note);
-        let row = gtk::Box::builder().spacing(12).homogeneous(true).build();
+        // (Large text: one below the other.)
+        let row = adw::WrapBox::builder().child_spacing(12).line_spacing(10).justify(adw::JustifyMode::Fill).justify_last_line(true).build();
         bar.append(&row);
         rbox.append(&bar);
         stack.add_named(&rbox, Some("review"));

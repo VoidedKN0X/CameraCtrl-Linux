@@ -12,6 +12,7 @@ pub mod modes;
 pub mod scan_sheet;
 pub mod settings;
 pub mod viewfinder;
+pub mod touchtext;
 pub mod widgets;
 pub mod window;
 pub mod you;
