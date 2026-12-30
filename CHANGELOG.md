@@ -22,7 +22,7 @@ Checked on a Fairphone 6 with a test picture instead of the camera and a test bu
 
 ## v1.0.17 (2026-12-28)
 
-with the phone on its side the controls stand beside the picture, so the picture keeps its height and the shutter is always in reach. Long buttons and answers are shown whole at a large text size.
+**Better:** with the phone on its side the controls stand beside the picture, so the picture keeps its height and the shutter is always in reach. Long buttons and answers are shown whole at a large text size.
 
 **Fixed:** the app PIN survives a change of the phone's keyring service (from gnome-keyring to oo7). Before, a PIN changed after such a switch could end up in the keyring twice. Also closed: in rare cases a check at the start could keep the app from opening (seen in another Ctrl app, not in this one).
 
@@ -34,7 +34,7 @@ Exporting your settings over an older file: when the new one can't be saved, for
 
 ## v1.0.15 (2026-12-26)
 
-CameraCtrl now says so when a setting can't be saved, for example because the phone's storage is full, also after importing a settings file. Long messages were cut off; now they wrap. After you left a PIN page without entering the PIN, Settings could show a switch, such as the one for the app lock or the fingerprint, in the wrong position until you opened the page again; now it shows what is really set. Turning on fingerprint unlock asks for your PIN first. Leaving the page while the PIN is being checked changes nothing. Tried on a Fairphone 6 with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
+**Fixed:** CameraCtrl now says so when a setting can't be saved, for example because the phone's storage is full, also after importing a settings file. Long messages were cut off; now they wrap. After you left a PIN page without entering the PIN, Settings could show a switch, such as the one for the app lock or the fingerprint, in the wrong position until you opened the page again; now it shows what is really set. Turning on fingerprint unlock asks for your PIN first. Leaving the page while the PIN is being checked changes nothing. Tried on a Fairphone 6 with a test pattern instead of the cameras and a stand-in for the fingerprint reader; a real finger was not tried.
 
 ## v1.0.14 (2026-12-25)
 
@@ -46,7 +46,7 @@ Security: while CameraCtrl is locked, open menus and windows are hidden too. The
 
 ## v1.0.12 (2026-12-24)
 
-Settings no longer shows five switches that did nothing on a Linux phone (maximum resolution, zero shutter lag, Ultra HDR, stabilisation, 10-bit video). It now says in one place that this phone's cameras don't offer them. A settings file from Android keeps your choices.
+**Changed:** Settings no longer shows five switches that did nothing on a Linux phone (maximum resolution, zero shutter lag, Ultra HDR, stabilisation, 10-bit video). It now says in one place that this phone's cameras don't offer them. A settings file from Android keeps your choices.
 
 ## v1.0.11 (2026-12-23)
 
