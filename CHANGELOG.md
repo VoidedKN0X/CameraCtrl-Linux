@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-30)
+
+With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When the phone asks for the keyring's password while the app is locked, you can type your PIN meanwhile: the page says that it waits and opens by itself once you've answered. When you close the question for the phone's password after "Forgot PIN?", CameraCtrl says that nothing was deleted and you can go on with your PIN. Pro mode fits the screen: at a large text size or with long words the row of settings can be moved sideways, and with the phone on its side the slider can be reached. "AUTO" and "AF" go out when you set a value by hand. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.18 with a PIN, a wrong PIN refused, "Forgot PIN?" refused, PIN changed, after a restart the old one is refused and the new one opens. There too, with a test picture instead of the camera: Pro mode at twice the text size in German, exposure time and focus set by hand. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, "Forgot PIN?" in every way with a stand-in for the phone's password, Pro mode with a test picture instead of the camera in German at twice the text size, upright and on its side: the five settings, their sliders and a photo, the PIN typed while the keyring's question is up, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.
+
 ## v1.0.18 (2026-12-29)
 
 HEVC videos can be recorded on phones and PCs without an encoder chip for it. Before, CameraCtrl said "Couldn't save. Try again." there and recorded nothing. Where there is no HEVC encoder at all, it records H.264 as before.
