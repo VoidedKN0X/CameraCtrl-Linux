@@ -4,6 +4,18 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-31)
+
+**A video is no longer lost when CameraCtrl ends while recording.** Closing the window, quitting or shutting down during a recording left a file no player could open. All versions up to 1.0.22 had this, and CameraCtrl can't repair a video that is already broken. Now CameraCtrl finishes the video first, and a timelapse video as well, and then ends; opened again meanwhile, it simply goes on.
+
+**Videos no longer hang on the sound.** When the phone's sound service doesn't answer or stops, a video could stand still or come out broken. Now the video goes on without the sound: without a microphone from the start, or up to the point where the sound stopped coming. CameraCtrl says so while recording and when the video is saved. Once the sound has stopped, it isn't taken up again in the same video.
+
+**The picture goes on while a recording starts.** At every start CameraCtrl stood still for about a third of a second, and for seconds when the sound service was silent. Until the video really runs, its button is dimmed and does nothing; leaving CameraCtrl or locking it in that moment starts nothing and leaves no file.
+
+A small point: for the last video's picture, small H.264 films of one kind (baseline profile, level 3) are now read by the processor. The Fairphone 6's video chip gives no picture for those after a jump, as seen in other apps.
+
+Seen on a PC with the phone's system, with made-up pictures and a test sound service: no service, one that doesn't answer from the start, no microphone, one that stops answering halfway, at the very end, or ends, another microphone chosen halfway (the sound goes on), and a busy processor (no sound lost by mistake). Also there: the window closed, CameraCtrl quit and ended from outside while recording a video and a timelapse, opened again while a video was still being saved, the button pressed twice, and leaving, closing and locking while a recording starts. Every video was read to its end by a second program. Every page in German and French on a screen of 360 points; the settings page at rest with at most 10 ms of processor time in 30 seconds; the message about the sound in German and French with large text. On a Fairphone 6: the update from 1.0.22 with a PIN, a wrong and the right PIN, three fresh starts, and three short videos from CameraCtrl's own test picture with a test tone, one of them ended by closing the app from outside; at a start the window stood still for about a third of a second before and for under a tenth now (two starts each). Not tried: a real camera, a real microphone, and that kind of film in CameraCtrl itself.
+
 ## v1.0.23 (2026-12-31)
 
 **A video is no longer lost when CameraCtrl ends while recording.** Closing the window, quitting or shutting down during a recording left a file no player could open. All earlier versions had this, and CameraCtrl can't repair a video that is already broken. Now CameraCtrl finishes the video first, and a timelapse video as well, and then ends; opened again meanwhile, it simply goes on.
