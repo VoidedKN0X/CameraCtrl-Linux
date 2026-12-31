@@ -2045,6 +2045,8 @@ fn video_frame(p: &std::path::Path) -> Option<gtk::gdk_pixbuf::Pixbuf> {
     let loc = p.to_string_lossy().replace('"', "");
     let pipe = gst::parse::launch(&format!("filesrc location=\"{loc}\" ! decodebin ! videoconvert ! videoflip method=automatic ! videoscale ! video/x-raw,format=RGBA,width=160,pixel-aspect-ratio=1/1 ! appsink name=s")).ok()?.downcast::<gst::Pipeline>().ok()?;
     let sink = pipe.by_name("s")?.downcast::<gst_app::AppSink>().ok()?;
+    // (The phone's video chip gives no picture to this chain.)
+    super::hwseek::watch(pipe.upcast_ref(), true);
     pipe.set_state(gst::State::Paused).ok()?;
     let sample = sink.try_pull_preroll(gst::ClockTime::from_seconds(5));
     let _ = pipe.set_state(gst::State::Null);

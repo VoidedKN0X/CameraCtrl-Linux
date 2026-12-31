@@ -5,6 +5,9 @@ pub mod camera;
 pub mod interval_run;
 pub mod cover;
 pub mod fit;
+// (Only a still picture is taken from a film here: no jumps.)
+#[allow(dead_code)]
+pub mod hwseek;
 pub mod room;
 pub mod lock;
 pub mod unreadable;
