@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-31)
+
+**Fixed:** **A picture of your last video.** On the Fairphone 6 the round button next to the shutter stayed a plain video sign after a 4K video was recorded. It shows a picture of the video now. After a window to save a file, the app could now and then close by itself; that is fixed. Tested on a Fairphone 6 with a test picture instead of the camera: a 4K video recorded and its picture on the button, and the update from 1.0.21 with a PIN. On a PC with the phone's system: 400 starts with and without a PIN, settings exported and imported. Not tried: the real camera.
+
 ## v1.0.21 (2026-12-31)
 
 **Fixed: "Profile" after turning the phone back upright.** On a narrow screen with large text, the page stayed a little wider than the screen after the phone had been on its side. It now fits again.

@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.22" date="2026-12-31">
+      <description>
+        <p>A picture of your last video. On the Fairphone 6 the round button next to the shutter stayed a plain video sign after a 4K video was recorded. It shows a picture of the video now. After a window to save a file, the app could now and then close by itself; that is fixed. Tested on a Fairphone 6 with a test picture instead of the camera: a 4K video recorded and its picture on the button, and the update from 1.0.21 with a PIN. On a PC with the phone's system: 400 starts with and without a PIN, settings exported and imported. Not tried: the real camera.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-31">
       <description>
         <p>On a narrow screen with large text, the page stayed a little wider than the screen after the phone had been on its side. It now fits again.</p>
