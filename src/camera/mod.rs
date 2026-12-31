@@ -10,6 +10,7 @@ pub mod exif;
 pub mod ffi;
 pub mod frames;
 pub mod night;
+pub mod mic;
 pub mod recorder;
 pub mod sensors;
 

@@ -1678,8 +1678,8 @@ impl CameraPage {
     fn refresh_state(&self) {
         let st = self.0.ctl.state();
         self.0.vf.set_rotation(crate::camera::exif::degrees_for(st.orientation));
-        // The thumbnail of the last photo or video.
-        if st.last.as_ref().map(|l| &l.0) != self.0.last_shown.borrow().as_ref() {
+        // The thumbnail of the last photo or video. (Not when the window was closed: CameraCtrl ends once that is saved.)
+        if self.0.win.widget().is_visible() && st.last.as_ref().map(|l| &l.0) != self.0.last_shown.borrow().as_ref() {
             self.0.last_shown.replace(st.last.as_ref().map(|l| l.0.clone()));
             if let Some((p, video)) = st.last.clone() {
                 let w = self.downgrade();
@@ -1735,6 +1735,9 @@ impl CameraPage {
         }
         if let Some(e) = st.error {
             top.append(&tag(e, "cam-tag-error"));
+        }
+        if let Some(e) = st.no_sound.filter(|_| mode == Mode::Video) {
+            top.append(&tag(e, "cam-tag-scrim"));
         }
         if let Some(lens) = self.lens() {
             if mode == Mode::Photo && !self.restricted() && s.format != "JPEG" && lens.resolve_raw(None).is_none() {

@@ -334,18 +334,8 @@ async fn run(cfg: RunConfig, ctl: Controller) {
     update(|r| r.state.finishing = true);
     let mut result = None;
     if cfg.video {
-        let (rec, path) = RUN.with(|r| r.borrow_mut().as_mut().map(|r| (r.recorder.take(), r.video_path.take())).unwrap_or((None, None)));
-        if let (Some(rec), Some(path)) = (rec, path) {
-            let frames = rec.frames();
-            let ok = crate::rt::thread(move || Arc::try_unwrap(rec).map(|r| r.finish()).unwrap_or(false)).await;
-            if ok && frames > 0 {
-                let fin = crate::data::paths::unique(&crate::data::paths::videos_dir(), &path.file_name().and_then(|n| n.to_str()).unwrap_or("x").trim_start_matches('.').trim_end_matches(".part").trim_end_matches(".mp4").to_string(), ".mp4");
-                if std::fs::rename(&path, &fin).is_ok() {
-                    result = Some(f("Timelapse saved: {n} frames", &[("n", &frames)]));
-                }
-            } else {
-                let _ = std::fs::remove_file(&path);
-            }
+        if let Some(done) = finish_film() && let Ok(Some(frames)) = done.recv().await {
+            result = Some(f("Timelapse saved: {n} frames", &[("n", &frames)]));
         }
     } else if shots > 0 {
         result = Some(plural(shots as i64, "{n} photo saved", "{n} photos saved", &[]));
@@ -357,6 +347,22 @@ async fn run(cfg: RunConfig, ctl: Controller) {
     crate::ui::window::inhibit(false);
     notify(false);
     emit();
+}
+
+/// Completes the timelapse video of the run and gives it its name. Gives the number of its frames, or None when there is
+/// nothing to keep.
+pub fn finish_film() -> Option<async_channel::Receiver<Option<u64>>> {
+    let (film, path) = RUN.with(|r| r.borrow_mut().as_mut().map(|r| (r.recorder.take(), r.video_path.take())))?;
+    let (film, path) = (film?, path?);
+    let frames = film.frames();
+    Some(crate::camera::recorder::complete(film, move |whole, _| {
+        if whole && frames > 0 {
+            let fin = crate::data::paths::unique(&crate::data::paths::videos_dir(), &path.file_name().and_then(|n| n.to_str()).unwrap_or("x").trim_start_matches('.').trim_end_matches(".part").trim_end_matches(".mp4").to_string(), ".mp4");
+            return std::fs::rename(&path, &fin).is_ok().then_some(frames);
+        }
+        let _ = std::fs::remove_file(&path);
+        None
+    }))
 }
 
 async fn save_photo(cfg: &RunConfig, g: capture::Grabbed) -> bool {

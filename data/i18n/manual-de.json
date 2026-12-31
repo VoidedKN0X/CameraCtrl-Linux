@@ -61,5 +61,7 @@
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
  "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
-"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen."
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen.",
+ "This video has no sound: the microphone couldn't be used": "Dieses Video hat keinen Ton: Das Mikrofon konnte nicht verwendet werden",
+ "The sound of this video stops partway: the microphone no longer answered": "Der Ton dieses Videos hört mittendrin auf: Das Mikrofon hat nicht mehr geantwortet"
 }

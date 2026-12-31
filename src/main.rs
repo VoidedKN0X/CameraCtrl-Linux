@@ -193,7 +193,10 @@ fn main() -> glib::ExitCode {
     quit_on_term();
     app.connect_shutdown(|a| {
         a.withdraw_notification("interval");
+        camera::controller::finish_films();
+        interval::finish_film();
         camera::controller::close_all();
+        camera::recorder::wait_for_all();
         camera::sensors::set_torch(false);
         data::paths::cleanup_test_dirs();
     });

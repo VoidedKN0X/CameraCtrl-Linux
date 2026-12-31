@@ -19,7 +19,7 @@ use gtk::glib;
 use crate::camera::capture::{self, Grabbed, RawCopy, SaveSpec};
 use crate::camera::ffi::{self, Controls, Meta, Session};
 use crate::camera::frames::{self, Rgbx};
-use crate::camera::recorder::Recorder;
+use crate::camera::recorder::{self, Recorder, Start};
 use crate::camera::{Lens, night, sensors};
 use crate::rt;
 
@@ -108,6 +108,8 @@ pub struct State {
     /// When recording started (monotonic µs).
     pub record_start: i64,
     pub error: Option<&'static str>,
+    /// The video being recorded, or recorded last, has no (whole) sound.
+    pub no_sound: Option<&'static str>,
     pub saving: String,
     pub night_frames: usize,
     pub night_total: usize,
@@ -201,7 +203,19 @@ fn handler(shared: Arc<Shared>) -> ffi::Handler {
 type SessionSlot = Arc<Mutex<Option<Session>>>;
 
 thread_local! {
+    static ALL: RefCell<Vec<std::rc::Weak<Inner>>> = const { RefCell::new(vec![]) };
     static SESSIONS: RefCell<Vec<std::sync::Weak<Mutex<Option<Session>>>>> = const { RefCell::new(vec![]) };
+}
+
+/// CameraCtrl quits: a film being recorded is completed, one that is starting is dropped.
+pub fn finish_films() {
+    for me in ALL.with(|a| std::mem::take(&mut *a.borrow_mut())).iter().filter_map(std::rc::Weak::upgrade) {
+        me.starting.take();
+        *me.shared.record.lock().unwrap() = None;
+        if let Some(film) = me.recorder.take() {
+            recorder::complete(film, |_, _| ());
+        }
+    }
 }
 
 /// Closes every camera now (when CameraCtrl quits: libcamera mustn't be running at exit).
@@ -226,6 +240,9 @@ struct Inner {
     generation: std::cell::Cell<u64>,
     long_frames: std::cell::Cell<bool>,
     recorder: RefCell<Option<Arc<Recorder>>>,
+    /// A video that was asked for and doesn't run yet (`busy` meanwhile).
+    starting: RefCell<Option<Start>>,
+    starts: std::cell::Cell<u64>,
     /// Interval run, scanning and similar features take frames too.
     scan_on: std::cell::Cell<bool>,
     scan_busy: Arc<std::sync::atomic::AtomicBool>,
@@ -263,12 +280,19 @@ impl Controller {
             generation: Default::default(),
             long_frames: Default::default(),
             recorder: RefCell::new(None),
+            starting: RefCell::new(None),
+            starts: Default::default(),
             scan_on: Default::default(),
             scan_busy: Default::default(),
             shutter_sound: std::cell::Cell::new(true),
             af_reset: RefCell::new(None),
         }));
         let weak = Rc::downgrade(&c.0);
+        ALL.with(|a| {
+            let mut a = a.borrow_mut();
+            a.retain(|w| w.strong_count() > 0);
+            a.push(weak.clone());
+        });
         glib::MainContext::default().spawn_local(async move {
             while rx.recv().await.is_ok() {
                 let Some(inner) = weak.upgrade() else { break };
@@ -377,7 +401,7 @@ impl Controller {
         if self.0.setup.borrow().as_ref() == Some(&setup) && self.0.session.lock().unwrap().is_some() {
             return;
         }
-        if self.0.state.borrow().recording {
+        if self.0.state.borrow().recording || self.0.starting.borrow().is_some() {
             return;
         }
         self.0.setup.replace(Some(setup.clone()));
@@ -496,6 +520,9 @@ impl Controller {
         self.0.generation.set(self.0.generation.get() + 1);
         if self.0.state.borrow().recording {
             self.stop_recording();
+        }
+        if self.0.starting.take().is_some() {
+            self.update(|s| s.busy = false);
         }
         sensors::set_torch(false);
         let sess = self.0.session.clone();
@@ -963,7 +990,7 @@ impl Controller {
 
     fn start_recording(&self, hevc: bool) {
         let Some(setup) = self.setup() else { return };
-        if !self.0.state.borrow().ready || setup.mode != Mode::Video {
+        if !self.0.state.borrow().ready || self.0.state.borrow().busy || setup.mode != Mode::Video {
             return;
         }
         let lens_cw = crate::camera::exif::degrees_for(self.0.state.borrow().orientation);
@@ -972,62 +999,92 @@ impl Controller {
         let measured = (self.0.shared.fps.load(std::sync::atomic::Ordering::Relaxed) as f64 / 100.0).round() as u32;
         let fps = if (10..=120).contains(&measured) { measured } else if setup.fps > 0 { setup.fps } else { 30 };
         let path = crate::data::paths::unique(&crate::data::paths::videos_dir(), &crate::data::paths::new_name(false), ".mp4");
-        match Recorder::video(&path, setup.size.0, setup.size.1, fps, hevc && crate::camera::recorder::hevc_available(), cw, true) {
-            Ok(r) => {
-                let r = Arc::new(r);
-                *self.0.shared.record.lock().unwrap() = Some(r.clone());
-                self.0.recorder.replace(Some(r));
-                if self.0.shutter_sound.get() {
-                    crate::app::feedback("camera-shutter");
+        let hevc = hevc && recorder::hevc_available();
+        // On a thread: the microphone may take seconds. Until it runs the button does nothing, and leaving drops it.
+        let (start, there) = Start::new(&path, move |p| Recorder::video(p, setup.size.0, setup.size.1, fps, hevc, cw, true));
+        let id = self.0.starts.get() + 1;
+        self.0.starts.set(id);
+        self.0.starting.replace(Some(start));
+        self.update(|s| {
+            s.busy = true;
+            s.no_sound = None;
+        });
+        let me = self.clone();
+        rt::spawn_local(async move {
+            let _ = glib::future_with_timeout(std::time::Duration::from_secs(10), there.recv()).await;
+            if me.0.starts.get() != id {
+                return;
+            }
+            let Some(start) = me.0.starting.take() else { return };
+            if !me.0.state.borrow().ready {
+                // (The camera went away meanwhile.)
+                drop(start);
+                me.update(|s| s.busy = false);
+                return;
+            }
+            match start.film() {
+                Ok(film) => me.recording_runs(film),
+                Err(e) => {
+                    eprintln!("recording: {e}");
+                    me.update(|s| {
+                        s.busy = false;
+                        s.error = Some(crate::i18n::t("Couldn't save. Try again."));
+                    });
                 }
-                self.update(|s| {
-                    s.recording = true;
-                    s.record_start = glib::monotonic_time();
-                });
-                crate::ui::window::inhibit(true);
             }
-            Err(e) => {
-                eprintln!("recording: {e}");
-                self.update(|s| s.error = Some(crate::i18n::t("Couldn't save. Try again.")));
-            }
+        });
+    }
+
+    fn recording_runs(&self, film: Recorder) {
+        let film = Arc::new(film);
+        *self.0.shared.record.lock().unwrap() = Some(film.clone());
+        self.0.recorder.replace(Some(film));
+        if self.0.shutter_sound.get() {
+            crate::app::feedback("camera-shutter");
         }
+        self.update(|s| {
+            s.busy = false;
+            s.recording = true;
+            s.record_start = glib::monotonic_time();
+        });
+        let me = self.clone();
+        glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
+            let e = match me.0.recorder.borrow().as_ref() {
+                Some(r) => r.no_sound(),
+                None => return glib::ControlFlow::Break,
+            };
+            let Some(e) = e else { return glib::ControlFlow::Continue };
+            me.update(|s| s.no_sound = Some(crate::i18n::t(e)));
+            glib::ControlFlow::Break
+        });
+        crate::ui::window::inhibit(true);
     }
 
     pub fn stop_recording(&self) {
         *self.0.shared.record.lock().unwrap() = None;
-        let r = self.0.recorder.take();
+        let Some(film) = self.0.recorder.take() else { return };
         crate::ui::window::inhibit(false);
         self.update(|s| {
             s.recording = false;
             s.saving = crate::i18n::t("Saving…").to_string();
         });
+        let path = film.path.clone();
+        let done = recorder::complete(film, |whole, no_sound| (whole, no_sound));
+        // (CameraCtrl stays until it's saved, also when its window was closed.)
+        let hold = crate::app::get().map(|a| gtk::gio::prelude::ApplicationExtManual::hold(&a));
         let me = self.clone();
         rt::spawn_local(async move {
-            let Some(r) = r else { return };
-            let path = r.path.clone();
-            // The handler may still hold the other reference for a moment.
-            let ok = rt::thread(move || {
-                let mut r = r;
-                for _ in 0..100 {
-                    match Arc::try_unwrap(r) {
-                        Ok(rec) => return rec.finish(),
-                        Err(back) => {
-                            r = back;
-                            std::thread::sleep(std::time::Duration::from_millis(20));
-                        }
-                    }
-                }
-                false
-            })
-            .await;
+            let (ok, no_sound) = done.recv().await.unwrap_or((false, None));
             me.update(|s| {
                 s.saving.clear();
+                s.no_sound = no_sound.map(crate::i18n::t);
                 if ok {
                     s.last = Some((path, true));
                 } else {
                     s.error = Some(crate::i18n::t("Couldn't save. Try again."));
                 }
             });
+            drop(hold);
         });
     }
 
