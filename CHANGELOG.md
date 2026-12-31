@@ -4,6 +4,12 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-31)
+
+**Fixed: "Profile" after turning the phone back upright.** On a narrow screen with large text, the page stayed a little wider than the screen after the phone had been on its side. It now fits again.
+
+Checked on a PC with the phone's system and made-up data: eight pages turned on their side and back, in German at twice the text size, on screens of 405 and 360 points. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: turning the phone itself.
+
 ## v1.0.20 (2026-12-30)
 
 When another app asks for a photo and the text is large, Retake and Use photo go one below the other when they don't fit side by side; before, the page was wider than the screen in German. The last line of a list to choose from no longer stands on the edge of the screen. Dragging on a text that can be marked should now scroll the page (not tried with a finger). Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.19 with a PIN, PIN changed, after a restart the old one is refused and the new one opens; a photo taken for another app, with Retake and Use photo tapped at twice the text size, and a list to choose from opened. On a PC with the phone's system: every page in German and French at twice the text size, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.

@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.21" date="2026-12-31">
+      <description>
+        <p>On a narrow screen with large text, the page stayed a little wider than the screen after the phone had been on its side. It now fits again.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CameraCtrl-Linux/releases/tag/v1.0.21</url>
+    </release>
     <release version="1.0.20" date="2026-12-30">
       <description>
         <p>When another app asks for a photo and the text is large, Retake and Use photo go one below the other when they don't fit side by side; before, the page was wider than the screen in German. The last line of a list to choose from no longer stands on the edge of the screen. Dragging on a text that can be marked should now scroll the page (not tried with a finger). Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.19 with a PIN, PIN changed, after a restart the old one is refused and the new one opens; a photo taken for another app, with Retake and Use photo tapped at twice the text size, and a list to choose from opened. On a PC with the phone's system: every page in German and French at twice the text size, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.</p>
