@@ -35,6 +35,12 @@ fn table() -> &'static HashMap<&'static str, &'static str> {
     })
 }
 
+/// One decimal, with the language's decimal comma: 12.3 or 12,3.
+pub fn one_decimal(x: f64) -> String {
+    let s = format!("{x:.1}");
+    if language() == "en" { s } else { s.replace('.', ",") }
+}
+
 /// The text in the phone's language.
 pub fn t(s: &'static str) -> &'static str {
     table().get(s).copied().unwrap_or(s)

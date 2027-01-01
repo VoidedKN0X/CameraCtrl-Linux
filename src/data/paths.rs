@@ -82,6 +82,29 @@ pub fn videos_dir() -> PathBuf {
     ensure(special(gtk::glib::UserDirectory::Videos, "Videos").join("CameraCtrl"))
 }
 
+/// Takes away the hidden file of a timelapse that CameraCtrl couldn't complete (the phone went off meanwhile): without its
+/// end nothing plays it. Only files with exactly that kind of name that nothing has written to for a day.
+pub fn remove_unfinished_films() {
+    remove_unfinished_in(&special(gtk::glib::UserDirectory::Videos, "Videos").join("CameraCtrl"), std::time::Duration::from_secs(86_400));
+}
+
+fn remove_unfinished_in(dir: &Path, age: std::time::Duration) {
+    let Ok(files) = std::fs::read_dir(dir) else { return };
+    for f in files.flatten() {
+        let old = f.metadata().ok().filter(|m| m.is_file()).and_then(|m| m.modified().ok()).and_then(|m| m.elapsed().ok()).is_some_and(|e| e >= age);
+        if old && f.file_name().to_str().is_some_and(unfinished_film) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+}
+
+/// ".CTRL_20270101_120000_TIMELAPSE.mp4.part", as interval.rs names it.
+fn unfinished_film(name: &str) -> bool {
+    let Some(mid) = name.strip_prefix(".CTRL_").and_then(|n| n.strip_suffix("_TIMELAPSE.mp4.part")) else { return false };
+    let digits = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_digit());
+    mid.split_once('_').is_some_and(|(day, time)| digits(day, 8) && digits(time, 6))
+}
+
 /// Writes through a temporary file, a sync and a rename, so a crash never leaves half a file.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
@@ -117,4 +140,26 @@ pub fn unique(dir: &Path, name: &str, ext: &str) -> PathBuf {
         return p;
     }
     (2..).map(|n| dir.join(format!("{name}_{n}{ext}"))).find(|p| !p.exists()).unwrap()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_old_unfinished_timelapses_go() {
+        let d = std::env::temp_dir().join(format!("cameractrl-part-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let part = ".CTRL_20270101_120000_TIMELAPSE.mp4.part";
+        let others = ["CTRL_20270101_120000_TIMELAPSE.mp4", "CTRL_20270101_120000_TIMELAPSE.mp4.part", ".CTRL_2027_12_TIMELAPSE.mp4.part", ".CTRL_20270101_120000.mp4.part", ".CTRL_20270101_12000x_TIMELAPSE.mp4.part"];
+        for n in others.iter().chain([&part]) {
+            std::fs::write(d.join(n), b"x").unwrap();
+        }
+        remove_unfinished_in(&d, std::time::Duration::from_secs(3600));
+        assert!(d.join(part).exists(), "a new one may still be written");
+        remove_unfinished_in(&d, std::time::Duration::ZERO);
+        assert!(!d.join(part).exists());
+        assert!(others.iter().all(|n| d.join(n).exists()));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

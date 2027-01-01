@@ -181,7 +181,7 @@ fn icon_toggle(icon: &str, label: &str, active: bool, badge: Option<String>, on:
 }
 
 fn shutter_label(us: i64) -> String {
-    if us >= 300_000 { format!("{:.1}s", us as f64 / 1e6) } else { format!("1/{}", (1e6 / us.max(1) as f64).round() as i64) }
+    if us >= 300_000 { format!("{}s", crate::i18n::one_decimal(us as f64 / 1e6)) } else { format!("1/{}", (1e6 / us.max(1) as f64).round() as i64) }
 }
 
 fn focus_label(lens: &Lens, v: f32) -> String {
@@ -1760,7 +1760,7 @@ impl CameraPage {
         clear(bottom);
         let m = self.0.ctl.manual();
         if (m.zoom - 1.0).abs() > 0.04 {
-            bottom.append(&tag(&format!("{:.1}×", m.zoom), "cam-tag-scrim"));
+            bottom.append(&tag(&format!("{}×", crate::i18n::one_decimal(m.zoom as f64)), "cam-tag-scrim"));
         }
         if !st.saving.is_empty() {
             bottom.append(&tag(&st.saving, "cam-tag-scrim"));

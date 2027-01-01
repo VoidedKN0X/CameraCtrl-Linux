@@ -26,7 +26,7 @@ fn cfa_name(c: i32) -> String {
 }
 
 fn shutter(us: i64) -> String {
-    if us >= 300_000 { format!("{:.1}s", us as f64 / 1e6) } else { format!("1/{}", (1e6 / us.max(1) as f64).round() as i64) }
+    if us >= 300_000 { format!("{}s", crate::i18n::one_decimal(us as f64 / 1e6)) } else { format!("1/{}", (1e6 / us.max(1) as f64).round() as i64) }
 }
 
 fn video_tiers(l: &Lens) -> String {
@@ -69,7 +69,7 @@ fn lens_group(l: &Lens, all: &[Lens]) -> adw::PreferencesGroup {
     if l.unit_cell_nm.0 > 0 {
         let w = l.pixel_array.0 as f64 * l.unit_cell_nm.0 as f64 / 1e6;
         let h = l.pixel_array.1 as f64 * l.unit_cell_nm.1 as f64 / 1e6;
-        sensor.push(format!("{w:.1} × {h:.1} mm"));
+        sensor.push(format!("{} × {} mm", crate::i18n::one_decimal(w), crate::i18n::one_decimal(h)));
     }
     if l.cfa >= 0 {
         sensor.push(cfa_name(l.cfa));

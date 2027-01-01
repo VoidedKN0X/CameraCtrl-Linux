@@ -355,7 +355,7 @@ pub fn lenses() -> Vec<Lens> {
 
 pub fn mp(w: u32, h: u32) -> String {
     let m = w as f64 * h as f64 / 1e6;
-    if m >= 10.0 { format!("{:.0} MP", m) } else { format!("{:.1} MP", m) }
+    if m >= 10.0 { format!("{:.0} MP", m) } else { format!("{} MP", crate::i18n::one_decimal(m)) }
 }
 
 #[cfg(test)]
