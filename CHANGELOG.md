@@ -4,6 +4,14 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2027-01-01)
+
+**Long messages with large text.** With the text twice as large, or in a narrow window, a long message at the bottom keeps its first and last line. In German, French and Dutch, long words in messages are split where they should be.
+
+**Settings in German.** The word for the volume keys no longer makes the page wider than a narrow screen.
+
+Seen on a PC with the phone's system and a test picture instead of a camera: the longest messages in German and French on a screen of 360 points, in normal and double text; 8 pages in German and French on that screen, also with larger text; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6, also with the test picture: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Nothing that touches taking pictures was changed.
+
 ## v1.0.25 (2027-01-01)
 
 **No hidden leftovers of a timelapse.** When the phone went off during a timelapse video, a hidden file that nothing can play stayed in the CameraCtrl folder of your videos. CameraCtrl now removes such a file once nothing has written to it for a day. Only files with exactly that hidden name are removed.
