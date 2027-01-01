@@ -4,6 +4,16 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2027-01-01)
+
+**No hidden leftovers of a timelapse.** When the phone went off during a timelapse video, a hidden file that nothing can play stayed in the CameraCtrl folder of your videos. CameraCtrl now removes such a file once nothing has written to it for a day. Only files with exactly that hidden name are removed.
+
+**Smaller things.** A French title that was too long is shorter. In German, French and Dutch the zoom, the shutter time and the sensor size are written with a comma.
+
+**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
+
+Seen on a PC with the phone's system and a test picture instead of a camera: 8 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: CameraCtrl stayed locked; in a test, only an old file with exactly that hidden name was removed; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: a leftover of a timelapse.
+
 ## v1.0.24 (2026-12-31)
 
 **A video is no longer lost when CameraCtrl ends while recording.** Closing the window, quitting or shutting down during a recording left a file no player could open. All versions up to 1.0.22 had this, and CameraCtrl can't repair a video that is already broken. Now CameraCtrl finishes the video first, and a timelapse video as well, and then ends; opened again meanwhile, it simply goes on.
