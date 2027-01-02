@@ -4,6 +4,10 @@ What changed in each release of CameraCtrl for Linux, newest first. Every releas
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CameraCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2027-01-02)
+
+**Under the hood:** the libraries for the connection to the keyring are up to date.
+
 ## v1.0.26 (2027-01-01)
 
 **Long messages with large text.** With the text twice as large, or in a narrow window, a long message at the bottom keeps its first and last line. In German, French and Dutch, long words in messages are split where they should be.
